@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0f1f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<title>Mi Voz Juega</title>
+<style>
+:root{--frame1:#ff7a59;--frame2:#ffb347;--scr:#0b1024;--ink:#fff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:#141022;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink)}
+body{touch-action:manipulation}
+/* Marco de tablet de juguete */
+#frame{position:fixed;inset:0;padding:14px;background:linear-gradient(135deg,var(--frame1),var(--frame2));border-radius:0}
+#frame::before{content:"";position:absolute;inset:6px;border-radius:30px;box-shadow:0 0 22px 6px rgba(255,190,90,.75) inset;pointer-events:none;animation:glow 2.6s ease-in-out infinite}
+body.calm #frame::before{animation:none;opacity:.35}
+@keyframes glow{0%,100%{opacity:.55}50%{opacity:1}}
+#screen{position:relative;width:100%;height:100%;background:radial-gradient(ellipse at 50% 30%,#18204a 0%,var(--scr) 70%);border-radius:24px;overflow:hidden;border:4px solid rgba(255,255,255,.55)}
+.view{position:absolute;inset:0;display:none}
+.view.on{display:block}
+/* Barra superior */
+#top{position:absolute;top:10px;left:10px;right:10px;height:64px;display:flex;align-items:center;justify-content:space-between;z-index:20;pointer-events:none}
+#top>*{pointer-events:auto}
+.rb{width:64px;height:64px;border-radius:50%;border:0;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.14);color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.rb svg{width:34px;height:34px}
+.rb:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+#btnHome{background:#3b82f6;visibility:hidden}
+#tools{display:flex;gap:10px}
+#btnGear,#btnLock{width:46px;height:46px;opacity:.55}
+#btnGear svg,#btnLock svg{width:24px;height:24px}
+body.locked #btnGear,body.locked #btnLock{display:none}
+/* Inicio */
+#home{display:none}
+#home.on{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4vh}
+#home h1{margin:0;font-size:clamp(26px,4.4vw,48px);font-weight:900;letter-spacing:.5px;text-shadow:0 3px 0 rgba(0,0,0,.4)}
+#home h1 span{color:#ffd23f}
+#games{display:flex;gap:3vw;flex-wrap:wrap;justify-content:center}
+.gbtn{width:min(21vw,34vh);height:min(21vw,34vh);border-radius:50%;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#fff;font-weight:900;font-size:clamp(16px,2.2vw,26px);box-shadow:0 10px 0 rgba(0,0,0,.35),inset 0 -10px 0 rgba(0,0,0,.18);position:relative}
+.gbtn svg{width:58%;height:58%}
+.gbtn:active{transform:translateY(6px) scale(.97);box-shadow:0 4px 0 rgba(0,0,0,.35),inset 0 -6px 0 rgba(0,0,0,.18)}
+.gbtn.hidden{display:none}
+.bounce{animation:bounce .5s cubic-bezier(.3,1.7,.5,1)}
+@keyframes bounce{0%{transform:scale(1)}40%{transform:scale(1.25,.8)}70%{transform:scale(.9,1.12)}100%{transform:scale(1)}}
+/* Pompas */
+.bub{position:absolute;border-radius:50%;will-change:transform;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.95) 0 7%,rgba(255,255,255,.18) 18%,rgba(140,200,255,.12) 55%,rgba(255,140,220,.35) 82%,rgba(255,255,255,.65) 100%);box-shadow:0 0 18px rgba(160,220,255,.35)}
+.bub img{position:absolute;inset:22%;width:56%;height:56%;object-fit:contain;opacity:.9}
+.fx{position:absolute;pointer-events:none;will-change:transform,opacity}
+.pop-txt{font-weight:900;color:#fff;font-size:44px;text-shadow:0 4px 0 #e11d48,0 0 18px rgba(255,255,255,.7)}
+.surprise{position:absolute;pointer-events:none;width:30vh;height:30vh}
+.surprise img,.surprise svg{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 8px 14px rgba(0,0,0,.5))}
+/* Granja */
+#farm.on{display:flex;align-items:center;justify-content:center;padding:86px 26px 26px}
+#farmGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:2.4vw;width:100%;height:100%;max-width:1200px}
+.akey{border:0;border-radius:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#fff;font-weight:900;font-size:clamp(16px,2.2vw,28px);text-transform:uppercase;box-shadow:0 9px 0 rgba(0,0,0,.35),inset 0 -8px 0 rgba(0,0,0,.15);position:relative;overflow:visible}
+.akey .ai{width:72%;height:72%;display:flex;align-items:center;justify-content:center}
+.akey .ai svg,.akey .ai img{max-width:100%;max-height:100%;object-fit:contain}
+.akey:active{transform:translateY(5px);box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.big{position:absolute;left:50%;top:52%;width:52vh;height:52vh;margin:-26vh 0 0 -26vh;pointer-events:none;z-index:15;display:flex;align-items:center;justify-content:center}
+.big svg,.big img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 12px 20px rgba(0,0,0,.55))}
+.big .lbl{position:absolute;bottom:-6vh;left:50%;transform:translateX(-50%);font-size:7vh;font-weight:900;white-space:nowrap;text-shadow:0 4px 0 rgba(0,0,0,.5)}
+/* Coches */
+#cars{background:linear-gradient(#1d3a8a 0%,#2b6cb0 55%,#3d8c40 55%,#3d8c40 62%,#3a3f4b 62%,#3a3f4b 92%,#3d8c40 92%)}
+#cars .lane{position:absolute;left:0;right:0;top:76%;height:1.6%;background:repeating-linear-gradient(90deg,#ffd23f 0 60px,transparent 60px 120px)}
+#cars .sun{position:absolute;right:8%;top:12%;width:14vh;height:14vh;border-radius:50%;background:radial-gradient(circle,#fff6b0,#ffd23f 60%,#f59e0b);box-shadow:0 0 40px #ffd23f}
+#cars .cloud{position:absolute;width:22vh;height:8vh;background:#fff;border-radius:8vh;opacity:.9}
+#cars .cloud::before,#cars .cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
+#cars .cloud::before{width:9vh;height:9vh;left:3vh;top:-4.5vh}
+#cars .cloud::after{width:11vh;height:11vh;left:9vh;top:-6vh}
+.car{position:absolute;top:56%;width:34vh;height:20vh;will-change:transform;touch-action:none}
+.car svg{width:100%;height:100%;filter:drop-shadow(0 6px 6px rgba(0,0,0,.4))}
+.car.hop svg{animation:hop .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes hop{0%{transform:none}35%{transform:translateY(-38%) rotate(-8deg) scale(1.15)}70%{transform:translateY(-8%) rotate(3deg)}100%{transform:none}}
+.car.drag svg{transform:scale(1.08)}
+/* Música */
+#music.on{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:90px 20px 26px;gap:2vh}
+#songName{font-size:clamp(20px,3vw,34px);font-weight:900;color:#ffd23f;text-shadow:0 3px 0 rgba(0,0,0,.4)}
+#songBar{width:min(70vw,800px);height:14px;border-radius:7px;background:rgba(255,255,255,.15);overflow:hidden}
+#songBar div{height:100%;width:0;background:linear-gradient(90deg,#22d3ee,#a78bfa,#f472b6);transition:width .2s}
+#keys{display:flex;gap:1.4vw;width:100%;height:58%;max-width:1300px}
+.key{flex:1;border:0;border-radius:24px 24px 30px 30px;box-shadow:0 10px 0 rgba(0,0,0,.35),inset 0 -14px 0 rgba(0,0,0,.18);position:relative}
+.key.lit{filter:brightness(1.5) saturate(1.3);transform:translateY(6px) scaleY(.97);box-shadow:0 4px 0 rgba(0,0,0,.35),0 0 40px rgba(255,255,255,.6)}
+.note{font-size:52px;color:#fff;text-shadow:0 0 12px rgba(255,255,255,.8)}
+/* Dormir (fin de tiempo) */
+#sleep.on{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vh;background:radial-gradient(ellipse at 50% 40%,#1e2a5a,#070a18)}
+#sleep .moon{width:24vh;height:24vh;border-radius:50%;box-shadow:-5vh 2vh 0 0 #ffe9a8;transform:rotate(-20deg);animation:float 3s ease-in-out infinite}
+@keyframes float{50%{transform:rotate(-20deg) translateY(-14px)}}
+#sleep p{font-size:5vh;font-weight:900;margin:0}
+/* Bloqueo */
+#lockPill{display:none;position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:30;width:min(320px,70vw);height:44px;border-radius:22px;background:rgba(255,255,255,.88);align-items:center;overflow:hidden;touch-action:none}
+body.locked #lockPill{display:flex}
+#lockFill{position:absolute;left:0;top:0;bottom:0;width:0;background:#bbf7d0}
+#lockTxt{position:relative;margin-left:52px;font-size:13px;font-weight:700;color:#475569;white-space:nowrap;pointer-events:none}
+#lockKnob{position:absolute;left:2px;top:2px;width:38px;height:38px;border-radius:50%;background:#475569;color:#fff;display:flex;align-items:center;justify-content:center;touch-action:none}
+#lockKnob svg{width:20px;height:20px;pointer-events:none}
+#lockKnob.holding{background:#d97706}#lockKnob.armed{background:#16a34a}#lockKnob.snap{transition:transform .2s,background .15s}
+/* Modales (papás) */
+.modal{position:fixed;inset:0;background:rgba(5,8,20,.72);display:none;align-items:center;justify-content:center;z-index:100;padding:16px}
+.modal.open{display:flex}
+.sheet{background:#151a30;color:#e5e7eb;border:1px solid #2a3256;border-radius:18px;width:min(760px,100%);max-height:92vh;overflow:auto;padding:20px 22px;touch-action:pan-y}
+.sheet h2{margin:0 0 6px;font-size:22px}
+.sheet h3{margin:18px 0 8px;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:#93a4d6}
+.sheet .hint{font-size:13px;color:#9aa6c8;margin:4px 0 8px;line-height:1.4}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0;font-size:15px}
+.btn{border:1px solid #33406e;background:#1f2747;color:#e5e7eb;border-radius:10px;padding:9px 13px;font-size:14px;font-weight:700}
+.btn.pri{background:#2563eb;border-color:#2563eb}
+.btn.rec{background:#dc2626;border-color:#dc2626;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.6}}
+.btn:disabled{opacity:.35}
+.arow{display:grid;grid-template-columns:54px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #232b4d}
+.arow .ic{width:54px;height:54px;border-radius:12px;display:flex;align-items:center;justify-content:center;padding:4px}
+.arow .ic svg,.arow .ic img{max-width:100%;max-height:100%}
+.arow .nm{font-weight:800}.arow .st{font-size:12px;color:#9aa6c8}
+.arow .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+select,input[type=range]{accent-color:#3b82f6}
+select{background:#1f2747;color:#e5e7eb;border:1px solid #33406e;border-radius:8px;padding:6px 8px;font-size:14px}
+label{display:flex;align-items:center;gap:8px}
+/* PIN */
+#pinPad{display:grid;grid-template-columns:repeat(3,72px);gap:10px;justify-content:center;margin-top:12px}
+#pinPad button{height:62px;border-radius:14px;border:1px solid #33406e;background:#1f2747;color:#fff;font-size:24px;font-weight:800}
+#pinDots{display:flex;gap:12px;justify-content:center;margin:10px 0}
+#pinDots i{width:16px;height:16px;border-radius:50%;border:2px solid #93a4d6}
+#pinDots i.f{background:#93a4d6}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+#credit{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:12px;color:rgba(255,255,255,.45);pointer-events:none}
+body.locked #credit{display:none}
+</style>
+</head><body>
+<div id="frame"><div id="screen">
+
+  <div id="top">
+    <button class="rb" id="btnHome" aria-label="Inicio"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></button>
+    <div id="tools">
+      <button class="rb" id="btnLock" aria-label="Bloquear"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg></button>
+      <button class="rb" id="btnGear" aria-label="Papás: mantén pulsado 2 segundos"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg></button>
+    </div>
+  </div>
+
+  <div class="view on" id="home">
+    <h1>Mi Voz <span>Juega</span></h1>
+    <div id="games"></div>
+  </div>
+  <div class="view" id="bubbles"></div>
+  <div class="view" id="farm"><div id="farmGrid"></div></div>
+  <div class="view" id="cars"><div class="sun"></div><div class="cloud" style="left:12%;top:14%"></div><div class="cloud" style="left:48%;top:24%;transform:scale(.7)"></div><div class="lane"></div></div>
+  <div class="view" id="music"><div id="songName"></div><div id="songBar"><div></div></div><div id="keys"></div></div>
+  <div class="view" id="sleep"><div class="moon"></div><p>¡A descansar!</p></div>
+  <div id="fxLayer" style="position:absolute;inset:0;pointer-events:none;z-index:14;overflow:hidden"></div>
+
+  <div id="lockPill">
+    <div id="lockFill"></div>
+    <div id="lockKnob"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg></div>
+    <span id="lockTxt">Mantén 1 s y arrastra →</span>
+  </div>
+  <div id="credit">Mi Voz Juega · by Lucas Longueira · <span class="ver"></span></div>
+</div></div>
+
+<!-- PIN -->
+<div class="modal" id="mPin"><div class="sheet" style="width:340px;text-align:center">
+  <h2>Solo para papás</h2><div class="hint">Escribe el PIN (el mismo de Mi Voz; de fábrica, 1234)</div>
+  <div id="pinDots"><i></i><i></i><i></i><i></i></div>
+  <div id="pinPad"></div>
+  <div class="row" style="justify-content:center;margin-top:14px"><button class="btn" id="pinCancel">Cancelar</button></div>
+</div></div>
+
+<!-- Panel de papás -->
+<div class="modal" id="mSet"><div class="sheet">
+  <div class="row" style="justify-content:space-between;margin:0"><h2>Panel de papás</h2><button class="btn pri" id="setClose">✓ Listo</button></div>
+  <div class="hint">Todo se guarda solo en esta tablet.</div>
+
+  <h3>Sonidos e imágenes de la granja</h3>
+  <div class="hint">🎤 Grabar: pulsa, habla (hasta 6 s) y pulsa otra vez para parar. Si no hay grabación, la tablet dice el nombre y el sonido. 📷 cambia el dibujo por una foto o imagen.</div>
+  <div id="animalRows"></div>
+
+  <h3>Sonidos</h3>
+  <div class="row"><label for="stVol">Volumen</label><input type="range" id="stVol" min="0" max="100" step="5" style="flex:1;min-width:160px"><b id="stVolV" style="min-width:48px;text-align:right"></b></div>
+  <div class="row"><label><input type="checkbox" id="stVoice"> Decir el nombre de los juegos y las cosas en voz alta</label></div>
+  <div class="row"><label><input type="checkbox" id="stVib"> Vibrar al tocar</label></div>
+
+  <h3>Juego</h3>
+  <div class="row"><label><input type="checkbox" id="stCalm"> Modo calma: menos efectos, más lento y colores suaves</label></div>
+  <div class="row"><label><input type="checkbox" id="stChars"> Que salgan sus personajes de Mi Voz dentro de las pompas</label></div>
+  <div class="row"><label for="stTime">Tiempo de juego</label>
+    <select id="stTime"><option value="0">sin límite</option><option value="5">5 minutos</option><option value="10">10 minutos</option><option value="15">15 minutos</option><option value="20">20 minutos</option><option value="30">30 minutos</option></select>
+    <span class="hint" style="margin:0">Al acabar sale una luna «¡A descansar!» y solo un adulto puede seguir.</span></div>
+  <div class="row"><b>Juegos visibles:</b>
+    <label><input type="checkbox" class="stGame" value="bubbles"> Pompas</label>
+    <label><input type="checkbox" class="stGame" value="farm"> Granja</label>
+    <label><input type="checkbox" class="stGame" value="cars"> Coches</label>
+    <label><input type="checkbox" class="stGame" value="music"> Música</label></div>
+
+  <h3>Más</h3>
+  <div class="row"><button class="btn" id="btnFull">⛶ Pantalla completa</button><a class="btn" href="../" style="text-decoration:none">💬 Abrir Mi Voz (comunicador)</a></div>
+  <div class="hint">Para bloquear también los gestos de Android, usa «Fijar aplicación» en los ajustes de la tablet. Mi Voz Juega · by Lucas Longueira · <span class="ver"></span>.</div>
+</div></div>
+<input type="file" id="imgFile" accept="image/*" style="display:none">
+
+<script>
+'use strict';
+const APP_VERSION = 'v1.0.0';
+const $ = id => document.getElementById(id);
+document.querySelectorAll('.ver').forEach(e => e.textContent = APP_VERSION);
+
+/* ===================== Dibujos propios (SVG) ===================== */
+const SVG = {
+vaca:`<svg viewBox="0 0 100 100"><ellipse cx="22" cy="34" rx="12" ry="7" fill="#f2c9a8" transform="rotate(-25 22 34)"/><ellipse cx="78" cy="34" rx="12" ry="7" fill="#f2c9a8" transform="rotate(25 78 34)"/><path d="M30 22q-4-12 4-14M70 22q4-12-4-14" stroke="#e9d8a6" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="48" rx="28" ry="32" fill="#fff"/><path d="M28 40q8-12 18-4q-2 12-16 12z" fill="#222"/><path d="M66 26q10 2 10 14q-10 2-14-6z" fill="#222"/><circle cx="40" cy="46" r="4.5" fill="#222"/><circle cx="60" cy="46" r="4.5" fill="#222"/><circle cx="41.5" cy="44.5" r="1.5" fill="#fff"/><circle cx="61.5" cy="44.5" r="1.5" fill="#fff"/><ellipse cx="50" cy="68" rx="20" ry="13" fill="#f7a8b8"/><ellipse cx="43" cy="68" rx="3" ry="4" fill="#c45b73"/><ellipse cx="57" cy="68" rx="3" ry="4" fill="#c45b73"/></svg>`,
+cerdo:`<svg viewBox="0 0 100 100"><path d="M24 20l12 16-18 2z" fill="#f48fb1"/><path d="M76 20l-12 16 18 2z" fill="#f48fb1"/><circle cx="50" cy="52" r="32" fill="#f8b4c8"/><circle cx="38" cy="44" r="4.5" fill="#222"/><circle cx="62" cy="44" r="4.5" fill="#222"/><circle cx="39.5" cy="42.5" r="1.5" fill="#fff"/><circle cx="63.5" cy="42.5" r="1.5" fill="#fff"/><ellipse cx="50" cy="62" rx="15" ry="11" fill="#f48fb1"/><ellipse cx="45" cy="62" rx="3" ry="4.5" fill="#c2185b"/><ellipse cx="55" cy="62" rx="3" ry="4.5" fill="#c2185b"/><circle cx="30" cy="58" r="5" fill="#f06292" opacity=".5"/><circle cx="70" cy="58" r="5" fill="#f06292" opacity=".5"/></svg>`,
+oveja:`<svg viewBox="0 0 100 100"><g fill="#f5f5f5"><circle cx="30" cy="30" r="13"/><circle cx="50" cy="22" r="14"/><circle cx="70" cy="30" r="13"/><circle cx="22" cy="50" r="13"/><circle cx="78" cy="50" r="13"/><circle cx="30" cy="70" r="13"/><circle cx="70" cy="70" r="13"/><circle cx="50" cy="76" r="13"/></g><ellipse cx="22" cy="44" rx="10" ry="5" fill="#4a4a4a" transform="rotate(-20 22 44)"/><ellipse cx="78" cy="44" rx="10" ry="5" fill="#4a4a4a" transform="rotate(20 78 44)"/><ellipse cx="50" cy="54" rx="20" ry="24" fill="#4a4a4a"/><circle cx="42" cy="48" r="5" fill="#fff"/><circle cx="58" cy="48" r="5" fill="#fff"/><circle cx="42" cy="49" r="2.6" fill="#111"/><circle cx="58" cy="49" r="2.6" fill="#111"/><path d="M44 66q6 5 12 0" stroke="#ddd" stroke-width="2.5" fill="none" stroke-linecap="round"/><g fill="#f5f5f5"><circle cx="42" cy="30" r="8"/><circle cx="52" cy="28" r="8"/><circle cx="60" cy="32" r="7"/></g></svg>`,
+gallina:`<svg viewBox="0 0 100 100"><path d="M40 16q4-10 10-2q6-10 10 2q8-4 6 8H36q-4-10 4-8z" fill="#e53935"/><ellipse cx="50" cy="54" rx="30" ry="32" fill="#fff8e7"/><circle cx="40" cy="44" r="4.5" fill="#222"/><circle cx="60" cy="44" r="4.5" fill="#222"/><circle cx="41.5" cy="42.5" r="1.5" fill="#fff"/><circle cx="61.5" cy="42.5" r="1.5" fill="#fff"/><path d="M42 54l8-6 8 6-8 8z" fill="#ffb300"/><path d="M47 60q3 14 6 0" fill="#e53935"/></svg>`,
+pato:`<svg viewBox="0 0 100 100"><path d="M48 16q6-8 10 0" stroke="#fbc02d" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="50" cy="50" r="32" fill="#ffd54f"/><circle cx="38" cy="42" r="4.5" fill="#222"/><circle cx="62" cy="42" r="4.5" fill="#222"/><circle cx="39.5" cy="40.5" r="1.5" fill="#fff"/><circle cx="63.5" cy="40.5" r="1.5" fill="#fff"/><ellipse cx="50" cy="60" rx="18" ry="9" fill="#ff8f00"/><path d="M33 61q17 6 34 0" stroke="#e65100" stroke-width="2.5" fill="none"/><circle cx="30" cy="56" r="5" fill="#ff8a65" opacity=".5"/><circle cx="70" cy="56" r="5" fill="#ff8a65" opacity=".5"/></svg>`,
+caballo:`<svg viewBox="0 0 100 100"><path d="M32 22l6 14-12-2z" fill="#8d5524"/><path d="M68 22l-6 14 12-2z" fill="#8d5524"/><path d="M36 18q14-10 28 0v20H36z" fill="#3e2723"/><path d="M30 36q0-22 20-22t20 22v26q0 22-20 22T30 62z" fill="#a0672d"/><ellipse cx="50" cy="72" rx="16" ry="12" fill="#d7a26a"/><circle cx="40" cy="44" r="4.5" fill="#222"/><circle cx="60" cy="44" r="4.5" fill="#222"/><circle cx="41.5" cy="42.5" r="1.5" fill="#fff"/><circle cx="61.5" cy="42.5" r="1.5" fill="#fff"/><ellipse cx="44" cy="72" rx="2.6" ry="3.5" fill="#5d3a1a"/><ellipse cx="56" cy="72" rx="2.6" ry="3.5" fill="#5d3a1a"/><path d="M44 20q6 8 6 18q4-8 4-18" fill="#3e2723"/></svg>`,
+perro:`<svg viewBox="0 0 100 100"><ellipse cx="20" cy="46" rx="11" ry="22" fill="#6d4c41" transform="rotate(12 20 46)"/><ellipse cx="80" cy="46" rx="11" ry="22" fill="#6d4c41" transform="rotate(-12 80 46)"/><circle cx="50" cy="50" r="30" fill="#c8915a"/><ellipse cx="62" cy="40" rx="10" ry="9" fill="#a8743f"/><circle cx="40" cy="44" r="4.5" fill="#222"/><circle cx="60" cy="42" r="4.5" fill="#222"/><circle cx="41.5" cy="42.5" r="1.5" fill="#fff"/><circle cx="61.5" cy="40.5" r="1.5" fill="#fff"/><ellipse cx="50" cy="64" rx="15" ry="11" fill="#f1d3b0"/><ellipse cx="50" cy="58" rx="6" ry="4.5" fill="#222"/><path d="M50 62v5M44 68q6 5 12 0" stroke="#222" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M47 70q3 9 6 0" fill="#ef5350"/></svg>`,
+gato:`<svg viewBox="0 0 100 100"><path d="M22 16l18 18-22 6z" fill="#ff9800"/><path d="M78 16L60 34l22 6z" fill="#ff9800"/><path d="M25 22l10 10-12 3z" fill="#ffccbc"/><path d="M75 22L65 32l12 3z" fill="#ffccbc"/><circle cx="50" cy="54" r="32" fill="#ffa726"/><path d="M50 24v10M40 26l2 8M60 26l-2 8" stroke="#ef6c00" stroke-width="3" stroke-linecap="round"/><ellipse cx="38" cy="50" rx="5" ry="6" fill="#2e7d32"/><ellipse cx="62" cy="50" rx="5" ry="6" fill="#2e7d32"/><ellipse cx="38" cy="50" rx="1.8" ry="5" fill="#111"/><ellipse cx="62" cy="50" rx="1.8" ry="5" fill="#111"/><path d="M46 60h8l-4 4z" fill="#ec407a"/><path d="M50 64q-4 6-9 3M50 64q4 6 9 3" stroke="#6d4c41" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M18 58h18M18 66l18-3M82 58H64M82 66l-18-3" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+};
+const carSVG = c => `<svg viewBox="0 0 200 110"><path d="M14 70q0-16 16-18l26-4 24-24q8-8 20-8h34q12 0 20 10l18 22 10 2q12 2 12 14v10q0 6-6 6H20q-6 0-6-6z" fill="${c}"/><path d="M84 30q6-6 14-6h18v26H64z" fill="#bfe8ff"/><path d="M122 24h12q8 0 13 6l14 20h-39z" fill="#bfe8ff"/><rect x="118" y="24" width="4" height="28" fill="${c}"/><rect x="168" y="62" width="12" height="7" rx="3" fill="#fff59d"/><rect x="16" y="66" width="10" height="6" rx="3" fill="#ef5350"/><circle cx="56" cy="88" r="18" fill="#222"/><circle cx="56" cy="88" r="8" fill="#cfd8dc"/><circle cx="150" cy="88" r="18" fill="#222"/><circle cx="150" cy="88" r="8" fill="#cfd8dc"/><path d="M40 60h130" stroke="rgba(255,255,255,.35)" stroke-width="3"/></svg>`;
+const STAR_SVG = `<svg viewBox="0 0 100 100"><path d="M50 6l12.6 26.5 29 3.6-21.3 20 5.5 28.8L50 70.8 24.2 84.9l5.5-28.8-21.3-20 29-3.6z" fill="#ffd23f" stroke="#e0a800" stroke-width="3" stroke-linejoin="round"/><circle cx="40" cy="44" r="5" fill="#222"/><circle cx="60" cy="44" r="5" fill="#222"/><path d="M40 56q10 9 20 0" fill="none" stroke="#222" stroke-width="3.5" stroke-linecap="round"/></svg>`;
+const ICONS = {
+bubbles:`<svg viewBox="0 0 100 100"><circle cx="40" cy="55" r="26" fill="rgba(255,255,255,.25)" stroke="#fff" stroke-width="4"/><circle cx="70" cy="30" r="15" fill="rgba(255,255,255,.25)" stroke="#fff" stroke-width="4"/><circle cx="74" cy="72" r="10" fill="rgba(255,255,255,.25)" stroke="#fff" stroke-width="4"/><circle cx="31" cy="45" r="6" fill="#fff"/></svg>`,
+farm:SVG.vaca, cars:carSVG('#ef4444'),
+music:`<svg viewBox="0 0 100 100"><path d="M38 72V24l40-10v48" stroke="#fff" stroke-width="7" fill="none" stroke-linejoin="round"/><ellipse cx="28" cy="74" rx="12" ry="9" fill="#fff"/><ellipse cx="68" cy="64" rx="12" ry="9" fill="#fff"/></svg>`};
+
+const ANIMALS = [
+ {id:'vaca',   n:'la vaca',    s:'muuu',            c:'#22c55e'},
+ {id:'cerdo',  n:'el cerdo',   s:'oinc, oinc',      c:'#ec4899'},
+ {id:'oveja',  n:'la oveja',   s:'beee',            c:'#8b5cf6'},
+ {id:'gallina',n:'la gallina', s:'coc, co, co, co', c:'#ef4444'},
+ {id:'pato',   n:'el pato',    s:'cuac, cuac',      c:'#3b82f6'},
+ {id:'caballo',n:'el caballo', s:'jiiiii',          c:'#f59e0b'},
+ {id:'perro',  n:'el perro',   s:'guau, guau',      c:'#06b6d4'},
+ {id:'gato',   n:'el gato',    s:'miau',            c:'#f97316'}];
+const GAMES = [
+ {id:'bubbles', n:'Pompas',  c:'#06b6d4', say:'¡Pompas!'},
+ {id:'farm',    n:'Granja',  c:'#22c55e', say:'¡La granja!'},
+ {id:'cars',    n:'Coches',  c:'#ef4444', say:'¡Coches!'},
+ {id:'music',   n:'Música',  c:'#f59e0b', say:'¡Música!'}];
+
+/* ===================== Almacenamiento ===================== */
+let db = null;
+function openDB(){ return new Promise(res => { try{ const r = indexedDB.open('mivozjuega', 1);
+  r.onupgradeneeded = () => { const d = r.result; ['kv','rec','img'].forEach(s => d.objectStoreNames.contains(s) || d.createObjectStore(s)); };
+  r.onsuccess = () => res(r.result); r.onerror = () => res(null); }catch(e){ res(null); } }); }
+const mem = {kv:{}, rec:{}, img:{}};
+function dbGet(st, k){ return new Promise(res => { if (!db) return res(mem[st][k]); try{ const q = db.transaction(st).objectStore(st).get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(undefined); }catch(e){ res(undefined); } }); }
+function dbSet(st, k, v){ mem[st][k] = v; return new Promise(res => { if (!db) return res(); try{ const t = db.transaction(st,'readwrite'); v === undefined ? t.objectStore(st).delete(k) : t.objectStore(st).put(v, k); t.oncomplete = res; t.onerror = res; }catch(e){ res(); } }); }
+const DEF = {vol:85, voice:true, vib:true, calm:false, chars:true, time:0, games:['bubbles','farm','cars','music']};
+let S = Object.assign({}, DEF);
+const REC = {}, IMG = {}; // grabaciones (Blob) e imágenes (dataURL) por animal
+let CHARS = [], MIVOZ_PIN = null;
+
+/* Leer (solo lectura) los personajes y el PIN de Mi Voz, si existe en esta tablet */
+async function readMiVoz(){
+  try{
+    if (!indexedDB.databases) return;
+    const list = await indexedDB.databases(); if (!list.some(d => d.name === 'mivoz')) return; // no crear su base si no existe
+    const d = await new Promise((res, rej) => { const r = indexedDB.open('mivoz'); r.onsuccess = () => res(r.result); r.onerror = rej; r.onupgradeneeded = () => { try{ r.transaction.abort(); }catch(e){} }; });
+    if (!d.objectStoreNames.contains('kv')){ d.close(); return; }
+    const get = (st, k) => new Promise(res => { try{ const q = d.transaction(st).objectStore(st).get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(undefined); }catch(e){ res(undefined); } });
+    const s = await get('kv','settings') || {};
+    if (s.pinHash) MIVOZ_PIN = s.pinHash;
+    for (const id of (s.chars || [])){ const im = await get('photos', id); if (im) CHARS.push(im); }
+    d.close();
+  }catch(e){}
+}
+function hashPin(p){ let h = 2166136261; for (const c of 'mivoz:'+p){ h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h>>>0).toString(16); }
+function saveS(){ return dbSet('kv','settings',S); }
+
+/* ===================== Sonido ===================== */
+let AC = null, MASTER = null;
+function ac(){ if (!AC){ AC = new (window.AudioContext || window.webkitAudioContext)(); MASTER = AC.createGain(); MASTER.connect(AC.destination); } MASTER.gain.value = (S.vol / 100) * (S.calm ? .6 : 1); if (AC.state === 'suspended') AC.resume(); return AC; }
+function env(g, t, a, peak, d){ g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
+function osc(type, f, t, dur, peak, f2){ const c = ac(), o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur); env(g, t, .008, peak, dur); o.connect(g).connect(MASTER); o.start(t); o.stop(t + dur + .05); }
+function noise(t, dur, peak, hp){ const c = ac(), b = c.createBuffer(1, c.sampleRate * dur, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random()*2-1; const s = c.createBufferSource(); s.buffer = b; const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp || 800; const g = c.createGain(); env(g, t, .004, peak, dur); s.connect(f).connect(g).connect(MASTER); s.start(t); }
+const SFX = {
+  pop(){ const t = ac().currentTime; noise(t, .09, .5, 1200); osc('sine', 900, t, .16, .55, 140); },
+  sparkle(){ const t = ac().currentTime; [1318, 1760, 2093].forEach((f, i) => osc('triangle', f, t + i*.05, .25, .12)); },
+  boing(){ const t = ac().currentTime; osc('sine', 220, t, .35, .45, 660); },
+  honk(){ const t = ac().currentTime; [0, .22].forEach(d => { osc('square', 392, t + d, .16, .14); osc('square', 494, t + d, .16, .12); }); },
+  yay(){ const t = ac().currentTime; [523, 659, 784, 1047, 1319].forEach((f, i) => osc('triangle', f, t + i*.09, .3, .2)); },
+  note(m){ const t = ac().currentTime, f = 440 * Math.pow(2, (m - 69)/12); osc('sine', f, t, .9, .45); osc('triangle', f*2, t, .35, .12); osc('sine', f*3.01, t, .15, .05); }
+};
+let engine = null;
+function engineOn(){ if (engine) return; const c = ac(), o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.value = 55; f.type = 'lowpass'; f.frequency.value = 500; g.gain.value = 0.0001; g.gain.exponentialRampToValueAtTime(.18, c.currentTime + .1); o.connect(f).connect(g).connect(MASTER); o.start(); engine = {o, g}; }
+function engineSpeed(v){ if (engine) engine.o.frequency.setTargetAtTime(55 + Math.min(160, v * 2.2), ac().currentTime, .05); }
+function engineOff(){ if (!engine) return; const e = engine; engine = null; e.g.gain.setTargetAtTime(.0001, ac().currentTime, .08); setTimeout(() => { try{ e.o.stop(); }catch(_){} }, 400); }
+
+/* Voz de la tablet */
+let VOICE = null;
+function pickVoice(){ try{ const v = speechSynthesis.getVoices(); VOICE = v.find(x => /^es-ES/i.test(x.lang)) || v.find(x => /^es/i.test(x.lang)) || null; }catch(e){} }
+try{ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }catch(e){}
+function say(txt, rate){ if (!S.voice) return; try{ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt); u.lang = 'es-ES'; if (VOICE) u.voice = VOICE; u.rate = rate || 1; u.pitch = 1.25; u.volume = Math.min(1, S.vol / 100); speechSynthesis.speak(u); }catch(e){} }
+let curAudio = null;
+function playAnimal(a){
+  if (REC[a.id]){ try{ curAudio && curAudio.pause(); curAudio = new Audio(URL.createObjectURL(REC[a.id])); curAudio.volume = Math.min(1, S.vol / 100); curAudio.play(); }catch(e){} return; }
+  say('¡' + a.n.charAt(0).toUpperCase() + a.n.slice(1) + '! ¡' + a.s + '!', .95);
+}
+function vib(ms){ if (S.vib) try{ navigator.vibrate && navigator.vibrate(ms); }catch(e){} }
+const animalArt = a => IMG[a.id] ? `<img src="${IMG[a.id]}" alt="">` : SVG[a.id];
+
+/* ===================== Efectos ===================== */
+const FX = $('fxLayer');
+const COLORS = ['#ff5a5f','#ffd23f','#3ec300','#22d3ee','#a259ff','#ff8c42','#f472b6'];
+function rect(){ return $('screen').getBoundingClientRect(); }
+function burst(x, y, n, opts){
+  opts = opts || {}; if (S.calm) n = Math.ceil(n / 3);
+  for (let k = 0; k < n; k++){
+    const p = document.createElement('div'); p.className = 'fx'; const sz = (opts.size || 14) * (.6 + Math.random()*.8);
+    const star = opts.stars && Math.random() < .5;
+    Object.assign(p.style, {left:x + 'px', top:y + 'px', width:sz + 'px', height:sz + 'px', borderRadius: star ? '2px' : '50%', background: opts.color || COLORS[k % COLORS.length], transform:'translate(-50%,-50%)'});
+    if (star){ p.style.clipPath = 'polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)'; }
+    FX.appendChild(p);
+    const a = Math.random()*Math.PI*2, d = (opts.dist || 120) * (.4 + Math.random()*.9);
+    p.animate([{transform:'translate(-50%,-50%) scale(1)', opacity:1}, {transform:`translate(calc(-50% + ${Math.cos(a)*d}px), calc(-50% + ${Math.sin(a)*d + (opts.fall || 40)}px)) scale(.3) rotate(${Math.random()*540}deg)`, opacity:0}],
+      {duration:(S.calm ? 900 : 700) + Math.random()*500, easing:'cubic-bezier(.2,.7,.4,1)'}).onfinish = () => p.remove();
+  }
+}
+function ring(x, y, r, color){
+  const p = document.createElement('div'); p.className = 'fx';
+  Object.assign(p.style, {left:x + 'px', top:y + 'px', width:r*2 + 'px', height:r*2 + 'px', borderRadius:'50%', border:`6px solid ${color || '#fff'}`, transform:'translate(-50%,-50%)'});
+  FX.appendChild(p);
+  p.animate([{transform:'translate(-50%,-50%) scale(.4)', opacity:.9}, {transform:'translate(-50%,-50%) scale(1.8)', opacity:0}], {duration:500, easing:'ease-out'}).onfinish = () => p.remove();
+}
+function word(x, y, txt, color){
+  const p = document.createElement('div'); p.className = 'fx pop-txt'; p.textContent = txt; if (color) p.style.textShadow = `0 4px 0 ${color},0 0 18px rgba(255,255,255,.7)`;
+  Object.assign(p.style, {left:x + 'px', top:y + 'px', transform:'translate(-50%,-50%)'}); FX.appendChild(p);
+  p.animate([{transform:'translate(-50%,-50%) scale(.3) rotate(-12deg)', opacity:0}, {transform:'translate(-50%,-70%) scale(1.25) rotate(6deg)', opacity:1, offset:.3}, {transform:'translate(-50%,-140%) scale(1)', opacity:0}], {duration:900, easing:'ease-out'}).onfinish = () => p.remove();
+}
+/* Cualquier toque en la pantalla hace algo (no se puede fallar) */
+function tapAnywhere(e){ const r = rect(); const x = e.clientX - r.left, y = e.clientY - r.top; burst(x, y, 8, {stars:true, size:12, dist:70, fall:10}); ring(x, y, 30, 'rgba(255,255,255,.7)'); SFX.sparkle(); }
+
+/* ===================== Navegación ===================== */
+let view = 'home', tickers = {};
+function go(v){
+  stopGame(view); view = v;
+  document.querySelectorAll('.view').forEach(e => e.classList.toggle('on', e.id === v));
+  $('btnHome').style.visibility = (v === 'home' || v === 'sleep') ? 'hidden' : 'visible';
+  if (v === 'bubbles') startBubbles(); if (v === 'cars') startCars(); if (v === 'music') startMusic(); if (v === 'farm') renderFarm();
+}
+function stopGame(v){ Object.values(tickers).forEach(t => cancelAnimationFrame(t)); tickers = {}; engineOff(); if (v === 'bubbles') $('bubbles').innerHTML = ''; if (v === 'cars') document.querySelectorAll('#cars .car').forEach(c => c.remove()); }
+$('btnHome').onclick = () => { SFX.boing(); go('home'); };
+function renderHome(){
+  const box = $('games'); box.innerHTML = '';
+  GAMES.forEach(g => { const b = document.createElement('button'); b.className = 'gbtn' + (S.games.includes(g.id) ? '' : ' hidden'); b.style.background = g.c;
+    b.innerHTML = ICONS[g.id] + `<span>${g.n}</span>`;
+    b.onclick = e => { e.stopPropagation(); b.classList.remove('bounce'); void b.offsetWidth; b.classList.add('bounce'); SFX.boing(); vib(30); say(g.say); const r = rect(), bb = b.getBoundingClientRect(); burst(bb.left - r.left + bb.width/2, bb.top - r.top + bb.height/2, 16, {dist:160}); setTimeout(() => go(g.id), 450); };
+    box.appendChild(b); });
+}
+$('home').addEventListener('pointerdown', e => { if (e.target === $('home') || e.target.id === 'games' || e.target.tagName === 'H1') tapAnywhere(e); });
+
+/* ===================== 1. POMPAS ===================== */
+let bubs = [];
+function surpriseList(){ const l = ANIMALS.map(a => ({art:animalArt(a), a})); l.push({art:carSVG('#ef4444'), car:true}, {art:carSVG('#3b82f6'), car:true}); if (S.chars) CHARS.forEach(c => l.push({art:`<img src="${c}" alt="">`, ch:true, w:3})); return l; }
+function pickSurprise(){ const l = surpriseList(); const w = l.flatMap(x => Array(x.w || 1).fill(x)); return w[Math.floor(Math.random()*w.length)]; }
+function newBubble(first){
+  const r = rect(), d = (S.calm ? 140 : 110) + Math.random() * 130;
+  const b = {el:document.createElement('div'), x:d/2 + Math.random()*(r.width - d), y: first ? r.height*(.3 + Math.random()*.7) : r.height + d, d, vy:(S.calm ? 22 : 40) + Math.random()*40, ph:Math.random()*6, sur:Math.random() < .35};
+  b.el.className = 'bub'; b.el.style.width = b.el.style.height = d + 'px';
+  if (b.sur){ b.s = pickSurprise(); b.el.innerHTML = b.s.art.replace('<svg', '<svg style="position:absolute;inset:22%;width:56%;height:56%;opacity:.85"'); }
+  $('bubbles').appendChild(b.el); bubs.push(b); return b;
+}
+function startBubbles(){
+  bubs = []; const n = S.calm ? 4 : 7; for (let i = 0; i < n; i++) newBubble(true);
+  let last = performance.now();
+  const step = now => { const dt = Math.min(.05, (now - last)/1000); last = now; const r = rect();
+    bubs.forEach(b => { b.y -= b.vy*dt; b.ph += dt*1.6; const sx = 1 + Math.sin(b.ph*2)*.04, sy = 1 - Math.sin(b.ph*2)*.04;
+      b.el.style.transform = `translate(${b.x - b.d/2 + Math.sin(b.ph)*18}px,${b.y - b.d/2}px) scale(${sx},${sy})`;
+      if (b.y < -b.d){ b.el.remove(); b.dead = true; } });
+    bubs = bubs.filter(b => !b.dead); while (bubs.length < (S.calm ? 4 : 7)) newBubble(false);
+    tickers.b = requestAnimationFrame(step); };
+  tickers.b = requestAnimationFrame(step);
+}
+$('bubbles').addEventListener('pointerdown', e => {
+  const r = rect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  const b = bubs.find(b => !b.dead && Math.hypot(b.x + Math.sin(b.ph)*18 - x, b.y - y) < b.d/2 + 18);
+  if (!b){ tapAnywhere(e); return; }
+  popBubble(b);
+});
+function popBubble(b){
+  b.dead = true; const cx = b.x + Math.sin(b.ph)*18, cy = b.y; SFX.pop(); vib(40);
+  // aplastar exagerado: se estira, se aplasta y revienta
+  b.el.animate([{transform:b.el.style.transform}, {transform:`translate(${cx - b.d/2}px,${cy - b.d/2}px) scale(1.55,.55)`, offset:.45}, {transform:`translate(${cx - b.d/2}px,${cy - b.d/2}px) scale(1.9,1.9)`, opacity:0}], {duration:260, easing:'ease-out'}).onfinish = () => b.el.remove();
+  ring(cx, cy, b.d/2, 'rgba(180,230,255,.9)'); burst(cx, cy, 18, {color:'rgba(190,235,255,.95)', size:16, dist:b.d*1.1, fall:60}); burst(cx, cy, 10, {stars:true, dist:b.d});
+  word(cx, cy - b.d*.2, ['¡PLOP!','¡POP!','¡PAF!','¡BUM!'][Math.floor(Math.random()*4)]);
+  if (b.sur) surprise(b.s, cx, cy);
+}
+function surprise(s, x, y){
+  const el = document.createElement('div'); el.className = 'surprise'; el.innerHTML = s.art; FX.appendChild(el);
+  const r = rect(), w = r.height*.3; x = Math.max(w/2, Math.min(r.width - w/2, x)); y = Math.max(w/2 + 70, Math.min(r.height - w/2, y));
+  el.style.left = (x - w/2) + 'px'; el.style.top = (y - w/2) + 'px';
+  el.animate([{transform:'scale(.2) rotate(-20deg)', opacity:0}, {transform:'scale(1.35) rotate(8deg)', opacity:1, offset:.25}, {transform:'scale(1) rotate(0)', offset:.45}, {transform:'translateY(-14%) scale(1.08)', offset:.7}, {transform:'translateY(-60%) scale(.6)', opacity:0}], {duration:S.calm ? 2600 : 2000, easing:'ease-out'}).onfinish = () => el.remove();
+  setTimeout(() => { if (s.a) playAnimal(s.a); else if (s.car) SFX.honk(); else SFX.yay(); }, 180);
+}
+
+/* ===================== 2. GRANJA ===================== */
+function renderFarm(){
+  const g = $('farmGrid'); g.innerHTML = '';
+  ANIMALS.forEach(a => { const b = document.createElement('button'); b.className = 'akey'; b.style.background = a.c;
+    b.innerHTML = `<div class="ai">${animalArt(a)}</div><span>${a.n.split(' ')[1]}</span>`;
+    b.onpointerdown = e => { e.stopPropagation(); hitAnimal(a, b); };
+    g.appendChild(b); });
+}
+let bigEl = null;
+function hitAnimal(a, b){
+  b.classList.remove('bounce'); void b.offsetWidth; b.classList.add('bounce'); vib(40); SFX.boing();
+  const r = rect(), bb = b.getBoundingClientRect(); burst(bb.left - r.left + bb.width/2, bb.top - r.top + bb.height/2, 14, {stars:true, dist:150});
+  if (bigEl) bigEl.remove();
+  const el = document.createElement('div'); el.className = 'big'; el.innerHTML = animalArt(a) + `<div class="lbl">${a.n.split(' ')[1].toUpperCase()}</div>`; $('screen').appendChild(el); bigEl = el;
+  el.animate([{transform:'scale(.2) rotate(-15deg)', opacity:0}, {transform:'scale(1.15) rotate(5deg)', opacity:1, offset:.25}, {transform:'scale(.95,1.05)', offset:.4}, {transform:'scale(1.05,.95)', offset:.55}, {transform:'scale(1)', offset:.7}, {transform:'scale(.8)', opacity:0}], {duration:S.calm ? 2600 : 2000, easing:'ease-out'}).onfinish = () => { el.remove(); if (bigEl === el) bigEl = null; };
+  playAnimal(a);
+}
+$('farm').addEventListener('pointerdown', e => { if (e.target === $('farm') || e.target.id === 'farmGrid') tapAnywhere(e); });
+
+/* ===================== 3. COCHES ===================== */
+let cars = [];
+function startCars(){
+  cars = []; const r = rect(); const cols = ['#ef4444','#3b82f6','#f59e0b','#22c55e'];
+  const n = S.calm ? 1 : 2;
+  for (let i = 0; i < n; i++){ const el = document.createElement('div'); el.className = 'car'; el.innerHTML = carSVG(cols[i % cols.length]); $('cars').appendChild(el);
+    const c = {el, x: i === 0 ? r.width*.08 : -r.width*.5, v:(S.calm ? 90 : 150) + i*30, base:(S.calm ? 90 : 150) + i*30, boost:0, drag:null, lane:i};
+    el.style.top = (i === 0 ? 58 : 66) + '%'; if (i) el.style.zIndex = 2;
+    el.addEventListener('pointerdown', e => carDown(e, c)); cars.push(c); }
+  let last = performance.now();
+  const step = now => { const dt = Math.min(.05, (now - last)/1000); last = now; const r = rect(), w = r.height*.34;
+    cars.forEach(c => { if (!c.drag){ c.boost *= Math.pow(.25, dt); c.x += (c.base + c.boost)*dt; if (c.x > r.width + 10) c.x = -w - Math.random()*r.width*.4; }
+      c.el.style.transform = `translateX(${c.x}px)`;
+      if (c.boost > 60 && Math.random() < .5) puff(c, w); });
+    tickers.c = requestAnimationFrame(step); };
+  tickers.c = requestAnimationFrame(step);
+}
+function puff(c, w){ const r = rect(), cb = c.el.getBoundingClientRect(); burst(cb.left - r.left + 6, cb.top - r.top + cb.height*.7, 1, {color:'rgba(220,220,220,.8)', size:22, dist:30, fall:-10}); }
+function carDown(e, c){
+  e.stopPropagation(); e.preventDefault(); SFX.honk(); vib(60); c.el.classList.remove('hop'); void c.el.offsetWidth; c.el.classList.add('hop');
+  const r = rect(), cb = c.el.getBoundingClientRect(); word(cb.left - r.left + cb.width/2, cb.top - r.top, '¡PI PI!', '#ef4444'); burst(cb.left - r.left + cb.width/2, cb.top - r.top + cb.height/2, 12, {stars:true, dist:140});
+  c.boost = 520; c.drag = {id:e.pointerId, sx:e.clientX, x0:c.x, lx:e.clientX, lt:performance.now(), moved:false};
+  try{ c.el.setPointerCapture(e.pointerId); }catch(_){}
+  const move = ev => { if (!c.drag || ev.pointerId !== c.drag.id) return; const dx = ev.clientX - c.drag.sx; if (Math.abs(dx) > 8 && !c.drag.moved){ c.drag.moved = true; c.el.classList.add('drag'); engineOn(); }
+    if (c.drag.moved){ const now = performance.now(); const sp = Math.abs(ev.clientX - c.drag.lx) / Math.max(1, now - c.drag.lt) * 1000; c.drag.lx = ev.clientX; c.drag.lt = now; engineSpeed(sp / 10); c.x = c.drag.x0 + dx; } };
+  const up = ev => { if (!c.drag || ev.pointerId !== c.drag.id) return; if (c.drag.moved){ c.boost = 300; SFX.yay(); } c.drag = null; c.el.classList.remove('drag'); engineOff();
+    c.el.removeEventListener('pointermove', move); c.el.removeEventListener('pointerup', up); c.el.removeEventListener('pointercancel', up); };
+  c.el.addEventListener('pointermove', move); c.el.addEventListener('pointerup', up); c.el.addEventListener('pointercancel', up);
+}
+$('cars').addEventListener('pointerdown', e => { if (!e.target.closest('.car')) tapAnywhere(e); });
+
+/* ===================== 4. MÚSICA ===================== */
+// Canciones tradicionales (dominio público): cada toque toca la siguiente nota
+const SONGS = [
+ {n:'Estrellita, ¿dónde estás?', m:[60,60,67,67,69,69,67, 65,65,64,64,62,62,60, 67,67,65,65,64,64,62, 67,67,65,65,64,64,62, 60,60,67,67,69,69,67, 65,65,64,64,62,62,60]},
+ {n:'En la granja de mi tío', m:[67,67,67,62,64,64,62, 71,71,69,69,67, 62,67,67,67,62,64,64,62, 71,71,69,69,67]},
+ {n:'Martinillo', m:[60,62,64,60, 60,62,64,60, 64,65,67, 64,65,67, 67,69,67,65,64,60, 67,69,67,65,64,60, 60,55,60, 60,55,60]},
+ {n:'Cumpleaños feliz', m:[67,67,69,67,72,71, 67,67,69,67,74,72, 67,67,79,76,72,71,69, 77,77,76,72,74,72]}];
+const KCOL = ['#ef4444','#f97316','#f59e0b','#84cc16','#22c55e','#06b6d4','#3b82f6','#8b5cf6'];
+let song = 0, pos = 0;
+function startMusic(){
+  const k = $('keys'); k.innerHTML = '';
+  KCOL.forEach((c, i) => { const b = document.createElement('button'); b.className = 'key'; b.style.background = c; b.onpointerdown = e => { e.stopPropagation(); hitKey(b, i); }; k.appendChild(b); });
+  showSong();
+}
+function showSong(){ $('songName').textContent = '♪ ' + SONGS[song].n; $('songBar').firstElementChild.style.width = (pos / SONGS[song].m.length * 100) + '%'; }
+function hitKey(b, i){
+  const s = SONGS[song]; SFX.note(s.m[pos]); vib(25);
+  b.classList.add('lit'); setTimeout(() => b.classList.remove('lit'), 180);
+  const r = rect(), bb = b.getBoundingClientRect(); const n = document.createElement('div'); n.className = 'fx note'; n.textContent = ['♪','♫','♩','♬'][Math.floor(Math.random()*4)];
+  n.style.left = (bb.left - r.left + bb.width/2) + 'px'; n.style.top = (bb.top - r.top) + 'px'; n.style.color = KCOL[i]; FX.appendChild(n);
+  n.animate([{transform:'translate(-50%,0) scale(.6)', opacity:1}, {transform:`translate(calc(-50% + ${(Math.random()-.5)*120}px),-${180 + Math.random()*120}px) scale(1.5) rotate(${(Math.random()-.5)*60}deg)`, opacity:0}], {duration:1200, easing:'ease-out'}).onfinish = () => n.remove();
+  pos++; showSong();
+  if (pos >= s.m.length){ pos = 0; setTimeout(() => { SFX.yay(); say('¡Bravo!'); const r = rect(); for (let k = 0; k < 4; k++) setTimeout(() => burst(r.width*(.2 + Math.random()*.6), r.height*(.2 + Math.random()*.3), 24, {stars:true, dist:220, size:16}), k*180); song = (song + 1) % SONGS.length; showSong(); }, 500); }
+}
+$('music').addEventListener('pointerdown', e => { if (!e.target.closest('.key')) tapAnywhere(e); });
+
+/* ===================== Tiempo de juego ===================== */
+let playMs = 0, lastTick = Date.now();
+setInterval(() => { const now = Date.now(); if (document.visibilityState === 'visible' && view !== 'sleep' && !document.querySelector('.modal.open')) playMs += now - lastTick; lastTick = now;
+  if (S.time > 0 && playMs >= S.time * 60000 && view !== 'sleep'){ say('¡A descansar!'); go('sleep'); } }, 1000);
+
+/* ===================== Papás: PIN y panel ===================== */
+let pinBuf = '', pinOk = null;
+function askPin(cb){ pinBuf = ''; pinOk = cb; drawPin(); $('mPin').classList.add('open'); }
+function drawPin(){ $('pinDots').innerHTML = [0,1,2,3].map(i => `<i class="${i < pinBuf.length ? 'f' : ''}"></i>`).join(''); }
+(function(){ const p = $('pinPad'); ['1','2','3','4','5','6','7','8','9','⌫','0','✓'].forEach(k => { const b = document.createElement('button'); b.textContent = k; b.onclick = () => {
+  if (k === '⌫') pinBuf = pinBuf.slice(0, -1); else if (k === '✓') checkPin(); else if (pinBuf.length < 8){ pinBuf += k; if (pinBuf.length >= 4 && hashPin(pinBuf) === (MIVOZ_PIN || hashPin('1234'))) checkPin(); }
+  drawPin(); }; p.appendChild(b); }); })();
+function checkPin(){ if (hashPin(pinBuf) === (MIVOZ_PIN || hashPin('1234'))){ $('mPin').classList.remove('open'); const cb = pinOk; pinOk = null; cb && cb(); } else { const s = $('mPin').querySelector('.sheet'); s.classList.remove('shake'); void s.offsetWidth; s.classList.add('shake'); pinBuf = ''; } }
+$('pinCancel').onclick = () => $('mPin').classList.remove('open');
+// Engranaje: mantener pulsado 2 segundos
+(function(){ let t = null; const g = $('btnGear');
+  g.addEventListener('pointerdown', e => { e.stopPropagation(); g.style.opacity = 1; t = setTimeout(() => { t = null; askPin(openPanel); }, 2000); });
+  ['pointerup','pointerleave','pointercancel'].forEach(ev => g.addEventListener(ev, () => { g.style.opacity = ''; clearTimeout(t); }));
+})();
+function openPanel(){
+  if (view === 'sleep'){ playMs = 0; go('home'); }
+  $('stVol').value = S.vol; $('stVolV').textContent = S.vol + ' %'; $('stVoice').checked = S.voice; $('stVib').checked = S.vib; $('stCalm').checked = S.calm; $('stChars').checked = S.chars; $('stTime').value = String(S.time);
+  document.querySelectorAll('.stGame').forEach(c => c.checked = S.games.includes(c.value));
+  renderAnimalRows(); $('mSet').classList.add('open');
+}
+$('stVol').oninput = () => $('stVolV').textContent = $('stVol').value + ' %';
+$('setClose').onclick = async () => {
+  stopRec();
+  Object.assign(S, {vol:+$('stVol').value, voice:$('stVoice').checked, vib:$('stVib').checked, calm:$('stCalm').checked, chars:$('stChars').checked, time:+$('stTime').value,
+    games:[...document.querySelectorAll('.stGame')].filter(c => c.checked).map(c => c.value)});
+  if (!S.games.length) S.games = ['bubbles'];
+  playMs = 0; document.body.classList.toggle('calm', S.calm); await saveS(); $('mSet').classList.remove('open'); renderHome(); go(view === 'sleep' ? 'home' : view);
+};
+$('btnFull').onclick = () => { try{ document.documentElement.requestFullscreen({navigationUI:'hide'}); }catch(e){} };
+function renderAnimalRows(){
+  const box = $('animalRows'); box.innerHTML = '';
+  ANIMALS.forEach(a => { const row = document.createElement('div'); row.className = 'arow';
+    row.innerHTML = `<div class="ic" style="background:${a.c}">${animalArt(a)}</div>
+      <div><div class="nm">${a.n.split(' ')[1].toUpperCase()}</div><div class="st">${REC[a.id] ? '🎤 Con vuestra grabación' : '🔈 Voz de la tablet: «' + a.s + '»'}${IMG[a.id] ? ' · 📷 Imagen propia' : ''}</div></div>
+      <div class="acts"><button class="btn" data-k="rec">🎤 Grabar</button><button class="btn" data-k="play">▶ Escuchar</button>${REC[a.id] ? '<button class="btn" data-k="delrec">✕ Grabación</button>' : ''}<button class="btn" data-k="img">📷 Imagen</button>${IMG[a.id] ? '<button class="btn" data-k="delimg">✕ Imagen</button>' : ''}</div>`;
+    row.querySelector('[data-k=rec]').onclick = ev => toggleRec(a, ev.currentTarget);
+    row.querySelector('[data-k=play]').onclick = () => playAnimal(a);
+    const dr = row.querySelector('[data-k=delrec]'); if (dr) dr.onclick = async () => { delete REC[a.id]; await dbSet('rec', a.id, undefined); renderAnimalRows(); };
+    row.querySelector('[data-k=img]').onclick = () => { imgFor = a; $('imgFile').value = ''; $('imgFile').click(); };
+    const di = row.querySelector('[data-k=delimg]'); if (di) di.onclick = async () => { delete IMG[a.id]; await dbSet('img', a.id, undefined); renderAnimalRows(); };
+    box.appendChild(row); });
+}
+/* Grabación de voz */
+let recorder = null, recFor = null, recBtn = null, recTimer = null;
+async function toggleRec(a, btn){
+  if (recorder){ const same = recFor === a; stopRec(); if (same) return; }
+  try{
+    const stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true}});
+    const chunks = []; recorder = new MediaRecorder(stream); recFor = a; recBtn = btn; btn.classList.add('rec'); btn.textContent = '⏹ Parar';
+    recorder.ondataavailable = e => e.data.size && chunks.push(e.data);
+    recorder.onstop = async () => { stream.getTracks().forEach(t => t.stop()); const blob = new Blob(chunks, {type: recorder ? recorder.mimeType : 'audio/webm'});
+      if (blob.size > 800){ REC[a.id] = blob; await dbSet('rec', a.id, blob); } recorder = null; recFor = null; renderAnimalRows(); playAnimal(a); };
+    recorder.start(); recTimer = setTimeout(stopRec, 6000);
+  }catch(e){ alert('No se pudo usar el micrófono. Revisa el permiso de micrófono de Chrome para esta página.'); recorder = null; }
+}
+function stopRec(){ clearTimeout(recTimer); if (recorder && recorder.state === 'recording'){ const r = recorder; r.mimeType; r.stop(); } if (recBtn){ recBtn.classList.remove('rec'); recBtn = null; } }
+/* Imagen propia para un animal */
+let imgFor = null;
+$('imgFile').onchange = () => { const f = $('imgFile').files[0]; if (!f || !imgFor) return; const a = imgFor; const rd = new FileReader();
+  rd.onload = () => { const im = new Image(); im.onload = async () => { const k = Math.min(1, 420 / Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = Math.round(im.width*k); c.height = Math.round(im.height*k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+    IMG[a.id] = c.toDataURL('image/png'); await dbSet('img', a.id, IMG[a.id]); renderAnimalRows(); renderFarm(); }; im.src = rd.result; };
+  rd.readAsDataURL(f); };
+
+/* ===================== Bloqueo (igual que Mi Voz) ===================== */
+let locked = false, wakeLock = null, trapDepth = 0, fsLost = false;
+async function getWake(){ try{ if ('wakeLock' in navigator && !wakeLock){ wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => wakeLock = null); } }catch(e){} }
+function pushTrap(){ try{ history.pushState({lock:1}, ''); trapDepth++; }catch(e){} }
+function lock(){ locked = true; document.body.classList.add('locked'); dbSet('kv','locked',true); try{ const p = document.documentElement.requestFullscreen({navigationUI:'hide'}); p && p.catch && p.catch(()=>{}); }catch(e){} getWake(); pushTrap(); pushTrap(); }
+function unlock(){ locked = false; document.body.classList.remove('locked'); dbSet('kv','locked',false); try{ wakeLock && wakeLock.release(); }catch(e){} wakeLock = null; }
+$('btnLock').onclick = e => { e.stopPropagation(); lock(); };
+document.addEventListener('pointerdown', () => { ac(); if (!locked) return; if (fsLost){ fsLost = false; try{ const p = document.documentElement.requestFullscreen({navigationUI:'hide'}); p && p.catch && p.catch(()=>{}); }catch(e){} } getWake(); if (trapDepth < 3) pushTrap(); }, true);
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('touchmove', e => { if (e.cancelable && !(e.target.closest && e.target.closest('.sheet'))) e.preventDefault(); }, {passive:false});
+['gesturestart','gesturechange'].forEach(ev => document.addEventListener(ev, e => e.preventDefault()));
+window.addEventListener('beforeunload', e => { if (locked){ e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('popstate', () => { trapDepth = Math.max(0, trapDepth - 1); if (locked && trapDepth < 2) pushTrap(); });
+document.addEventListener('fullscreenchange', () => { if (locked && !document.fullscreenElement) fsLost = true; });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && locked) getWake(); });
+(function(){
+  const pill = $('lockPill'), knob = $('lockKnob'), fill = $('lockFill'), txt = $('lockTxt'); let t = null, st = null;
+  const travel = () => pill.clientWidth - knob.offsetWidth - 4;
+  function reset(){ clearTimeout(t); st = null; knob.classList.remove('armed','holding'); knob.classList.add('snap'); knob.style.transform = ''; fill.style.width = '0'; txt.textContent = 'Mantén 1 s y arrastra →'; }
+  knob.addEventListener('pointerdown', e => { if (!locked || st) return; e.preventDefault(); e.stopPropagation(); st = {id:e.pointerId, x:e.clientX, armed:false}; knob.classList.remove('snap'); knob.classList.add('holding'); try{ knob.setPointerCapture(e.pointerId); }catch(_){}
+    t = setTimeout(() => { if (st){ st.armed = true; knob.classList.remove('holding'); knob.classList.add('armed'); txt.textContent = 'Arrastra → para desbloquear'; try{ navigator.vibrate && navigator.vibrate(40); }catch(_){} } }, 1200); });
+  knob.addEventListener('pointermove', e => { if (!st || e.pointerId !== st.id || !st.armed) return; const dx = Math.max(0, Math.min(travel(), e.clientX - st.x)); knob.style.transform = `translateX(${dx}px)`; fill.style.width = (dx + knob.offsetWidth) + 'px'; if (dx >= travel() - 4){ reset(); unlock(); } });
+  const end = e => { if (st && e.pointerId === st.id) reset(); };
+  knob.addEventListener('pointerup', end); knob.addEventListener('pointercancel', end);
+  document.addEventListener('pointerdown', e => { if (st && e.pointerId !== st.id) reset(); }, true);
+})();
+
+/* ===================== Arranque ===================== */
+(async function boot(){
+  db = await openDB();
+  S = Object.assign({}, DEF, await dbGet('kv','settings') || {});
+  for (const a of ANIMALS){ const r = await dbGet('rec', a.id); if (r) REC[a.id] = r; const i = await dbGet('img', a.id); if (i) IMG[a.id] = i; }
+  await readMiVoz();
+  document.body.classList.toggle('calm', S.calm);
+  if (await dbGet('kv','locked')){ locked = true; document.body.classList.add('locked'); fsLost = true; }
+  renderHome();
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body></html>
