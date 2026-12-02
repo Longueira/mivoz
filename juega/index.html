@@ -63,11 +63,11 @@ body.locked #btnGear,body.locked #btnLock{display:none}
 #cars{background:linear-gradient(#1d3a8a 0%,#2b6cb0 55%,#3d8c40 55%,#3d8c40 62%,#3a3f4b 62%,#3a3f4b 92%,#3d8c40 92%)}
 #cars .lane{position:absolute;left:0;right:0;top:76%;height:1.6%;background:repeating-linear-gradient(90deg,#ffd23f 0 60px,transparent 60px 120px)}
 #cars .sun{position:absolute;right:8%;top:12%;width:14vh;height:14vh;border-radius:50%;background:radial-gradient(circle,#fff6b0,#ffd23f 60%,#f59e0b);box-shadow:0 0 40px #ffd23f}
-#cars .cloud{position:absolute;width:22vh;height:8vh;background:#fff;border-radius:8vh;opacity:.9}
+#cars .cloud{position:absolute;z-index:0;width:22vh;height:8vh;background:#fff;border-radius:8vh;opacity:.9}
 #cars .cloud::before,#cars .cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
 #cars .cloud::before{width:9vh;height:9vh;left:3vh;top:-4.5vh}
 #cars .cloud::after{width:11vh;height:11vh;left:9vh;top:-6vh}
-.car{position:absolute;top:56%;width:34vh;height:20vh;will-change:transform;touch-action:none}
+.car{position:absolute;will-change:transform;touch-action:none}
 .car svg{width:100%;height:100%;filter:drop-shadow(0 6px 6px rgba(0,0,0,.4))}
 .car.hop svg{animation:hop .6s cubic-bezier(.3,1.6,.5,1)}
 @keyframes hop{0%{transform:none}35%{transform:translateY(-38%) rotate(-8deg) scale(1.15)}70%{transform:translateY(-8%) rotate(3deg)}100%{transform:none}}
@@ -80,7 +80,14 @@ body.locked #btnGear,body.locked #btnLock{display:none}
 #keys{display:flex;gap:1.4vw;width:100%;height:58%;max-width:1300px}
 .key{flex:1;border:0;border-radius:24px 24px 30px 30px;box-shadow:0 10px 0 rgba(0,0,0,.35),inset 0 -14px 0 rgba(0,0,0,.18);position:relative}
 .key.lit{filter:brightness(1.5) saturate(1.3);transform:translateY(6px) scaleY(.97);box-shadow:0 4px 0 rgba(0,0,0,.35),0 0 40px rgba(255,255,255,.6)}
-.note{font-size:52px;color:#fff;text-shadow:0 0 12px rgba(255,255,255,.8)}
+.note{font-size:96px;font-weight:900;line-height:1;text-shadow:0 0 18px currentColor,0 0 6px #fff,0 4px 0 rgba(0,0,0,.35)}
+.wh{transform-box:fill-box;transform-origin:center;animation:spin .45s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.lb1{animation:lb .5s steps(1) infinite}.lb2{animation:lb .5s steps(1) -.25s infinite}
+@keyframes lb{0%{opacity:1}50%{opacity:.15}}
+.praise{position:absolute;left:50%;top:22%;z-index:40;pointer-events:none;font-weight:900;font-size:clamp(34px,7vh,72px);white-space:nowrap;color:#fff;
+ background:linear-gradient(90deg,#ffd23f,#ff7a59,#f472b6,#a78bfa);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 4px 0 rgba(0,0,0,.45)) drop-shadow(0 0 16px rgba(255,210,63,.5))}
+.flash{position:absolute;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.95),rgba(190,235,255,.5) 40%,transparent 70%)}
 /* Dormir (fin de tiempo) */
 #sleep.on{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vh;background:radial-gradient(ellipse at 50% 40%,#1e2a5a,#070a18)}
 #sleep .moon{width:24vh;height:24vh;border-radius:50%;box-shadow:-5vh 2vh 0 0 #ffe9a8;transform:rotate(-20deg);animation:float 3s ease-in-out infinite}
@@ -178,6 +185,12 @@ body.locked #credit{display:none}
   <div class="row"><label><input type="checkbox" id="stVoice"> Decir el nombre de los juegos y las cosas en voz alta</label></div>
   <div class="row"><label><input type="checkbox" id="stVib"> Vibrar al tocar</label></div>
 
+  <h3>Refuerzo</h3>
+  <div class="row"><label for="stName">Nombre del niño</label><input id="stName" maxlength="20" style="background:#1f2747;color:#e5e7eb;border:1px solid #33406e;border-radius:8px;padding:7px 10px;font-size:15px;width:180px"></div>
+  <div class="row"><label><input type="checkbox" id="stPraise"> Mensajes de refuerzo de vez en cuando («¡Muy bien, Lucas!», «¡Eres un campeón, Lucas!»…)</label></div>
+  <div class="hint">Grabad vuestras voces: escribe la frase que se verá en pantalla, pulsa 🎤 Grabar y dila (hasta 6 s). Si hay alguna grabada, se usan solo las vuestras; si no, habla la voz de la tablet.</div>
+  <div id="praiseRows"></div>
+
   <h3>Juego</h3>
   <div class="row"><label><input type="checkbox" id="stCalm"> Modo calma: menos efectos, más lento y colores suaves</label></div>
   <div class="row"><label><input type="checkbox" id="stChars"> Que salgan sus personajes de Mi Voz dentro de las pompas</label></div>
@@ -198,7 +211,7 @@ body.locked #credit{display:none}
 
 <script>
 'use strict';
-const APP_VERSION = 'v1.0.0';
+const APP_VERSION = 'v1.2.0';
 const $ = id => document.getElementById(id);
 document.querySelectorAll('.ver').forEach(e => e.textContent = APP_VERSION);
 
@@ -213,7 +226,13 @@ caballo:`<svg viewBox="0 0 100 100"><path d="M32 22l6 14-12-2z" fill="#8d5524"/>
 perro:`<svg viewBox="0 0 100 100"><ellipse cx="20" cy="46" rx="11" ry="22" fill="#6d4c41" transform="rotate(12 20 46)"/><ellipse cx="80" cy="46" rx="11" ry="22" fill="#6d4c41" transform="rotate(-12 80 46)"/><circle cx="50" cy="50" r="30" fill="#c8915a"/><ellipse cx="62" cy="40" rx="10" ry="9" fill="#a8743f"/><circle cx="40" cy="44" r="4.5" fill="#222"/><circle cx="60" cy="42" r="4.5" fill="#222"/><circle cx="41.5" cy="42.5" r="1.5" fill="#fff"/><circle cx="61.5" cy="40.5" r="1.5" fill="#fff"/><ellipse cx="50" cy="64" rx="15" ry="11" fill="#f1d3b0"/><ellipse cx="50" cy="58" rx="6" ry="4.5" fill="#222"/><path d="M50 62v5M44 68q6 5 12 0" stroke="#222" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M47 70q3 9 6 0" fill="#ef5350"/></svg>`,
 gato:`<svg viewBox="0 0 100 100"><path d="M22 16l18 18-22 6z" fill="#ff9800"/><path d="M78 16L60 34l22 6z" fill="#ff9800"/><path d="M25 22l10 10-12 3z" fill="#ffccbc"/><path d="M75 22L65 32l12 3z" fill="#ffccbc"/><circle cx="50" cy="54" r="32" fill="#ffa726"/><path d="M50 24v10M40 26l2 8M60 26l-2 8" stroke="#ef6c00" stroke-width="3" stroke-linecap="round"/><ellipse cx="38" cy="50" rx="5" ry="6" fill="#2e7d32"/><ellipse cx="62" cy="50" rx="5" ry="6" fill="#2e7d32"/><ellipse cx="38" cy="50" rx="1.8" ry="5" fill="#111"/><ellipse cx="62" cy="50" rx="1.8" ry="5" fill="#111"/><path d="M46 60h8l-4 4z" fill="#ec407a"/><path d="M50 64q-4 6-9 3M50 64q4 6 9 3" stroke="#6d4c41" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M18 58h18M18 66l18-3M82 58H64M82 66l-18-3" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>`,
 };
-const carSVG = c => `<svg viewBox="0 0 200 110"><path d="M14 70q0-16 16-18l26-4 24-24q8-8 20-8h34q12 0 20 10l18 22 10 2q12 2 12 14v10q0 6-6 6H20q-6 0-6-6z" fill="${c}"/><path d="M84 30q6-6 14-6h18v26H64z" fill="#bfe8ff"/><path d="M122 24h12q8 0 13 6l14 20h-39z" fill="#bfe8ff"/><rect x="118" y="24" width="4" height="28" fill="${c}"/><rect x="168" y="62" width="12" height="7" rx="3" fill="#fff59d"/><rect x="16" y="66" width="10" height="6" rx="3" fill="#ef5350"/><circle cx="56" cy="88" r="18" fill="#222"/><circle cx="56" cy="88" r="8" fill="#cfd8dc"/><circle cx="150" cy="88" r="18" fill="#222"/><circle cx="150" cy="88" r="8" fill="#cfd8dc"/><path d="M40 60h130" stroke="rgba(255,255,255,.35)" stroke-width="3"/></svg>`;
+const wheel = (cx, cy, r, rim) => `<g class="wh"><circle cx="${cx}" cy="${cy}" r="${r}" fill="#111"/><circle cx="${cx}" cy="${cy}" r="${r*.62}" fill="${rim || '#9ca3af'}"/><path d="M${cx-r*.55} ${cy}h${r*1.1}M${cx} ${cy-r*.55}v${r*1.1}M${cx-r*.4} ${cy-r*.4}l${r*.8} ${r*.8}M${cx+r*.4} ${cy-r*.4}l${-r*.8} ${r*.8}" stroke="#4b5563" stroke-width="${r*.12}"/><circle cx="${cx}" cy="${cy}" r="${r*.2}" fill="#374151"/></g>`;
+const VEH = [
+ {id:'race', w:42, h:17, word:'¡BRUUUM!', snd:'rev', col:'#ef4444', svg:`<svg viewBox="0 0 260 110"><rect x="10" y="40" width="34" height="7" rx="3" fill="#111"/><path d="M22 46l6 18h10l-4-18z" fill="#111"/><path d="M14 84q-2-16 14-20l46-10 34-18q14-7 32-7h30q16 0 30 9l24 16 22 4q12 3 12 15v9q0 5-7 5H22q-8 0-8-3z" fill="#e11d2e"/><path d="M40 62l34-8 34-18q14-7 32-7h30q16 0 30 9l14 9" stroke="#ff8a80" stroke-width="3" fill="none" opacity=".7"/><path d="M114 38q10-7 26-7h24q13 0 23 8l13 13H98z" fill="#0f172a"/><path d="M122 40q8-4 18-4h20q9 0 16 5l7 6h-66z" fill="#7dd3fc" opacity=".35"/><path d="M50 68h188" stroke="#fff" stroke-width="7"/><path d="M50 78h188" stroke="#fff" stroke-width="2.5"/><circle cx="150" cy="70" r="13" fill="#fff"/><text x="150" y="76" font-size="17" font-weight="900" text-anchor="middle" font-family="Arial" fill="#111">7</text><path d="M236 70l16 3v6l-16-1z" fill="#fde68a"/>${wheel(66,88,20)}${wheel(204,88,20)}</svg>`},
+ {id:'fire', w:48, h:21, word:'¡NINO NINO!', snd:'siren', col:'#dc2626', svg:`<svg viewBox="0 0 300 130"><rect x="14" y="40" width="200" height="62" rx="6" fill="#dc2626"/><path d="M214 34h44q14 0 20 14l10 24v26q0 6-6 6h-68z" fill="#ef4444"/><path d="M226 42h30q8 0 12 8l8 18h-50z" fill="#bfdbfe"/><rect x="224" y="24" width="38" height="10" rx="4" fill="#111"/><rect class="lb1" x="226" y="25" width="16" height="8" rx="3" fill="#ef4444"/><rect class="lb2" x="244" y="25" width="16" height="8" rx="3" fill="#3b82f6"/><g stroke="#e5e7eb" stroke-width="5"><path d="M22 34h180M22 22h180"/></g><g stroke="#e5e7eb" stroke-width="4">${[0,1,2,3,4,5,6,7,8].map(i=>`<path d="M${30+i*20} 22v12"/>`).join('')}</g><rect x="14" y="78" width="274" height="9" fill="#fff"/><g fill="#fca5a5">${[0,1,2,3].map(i=>`<rect x="${26+i*46}" y="50" width="34" height="20" rx="3"/>`).join('')}</g><rect x="280" y="80" width="10" height="8" rx="3" fill="#fde68a"/>${wheel(56,104,19)}${wheel(120,104,19)}${wheel(246,104,19)}</svg>`},
+ {id:'police', w:38, h:17, word:'¡NINO NINO!', snd:'wee', col:'#1d4ed8', svg:`<svg viewBox="0 0 260 115"><rect x="112" y="16" width="40" height="10" rx="4" fill="#111"/><rect class="lb1" x="114" y="17" width="18" height="8" rx="3" fill="#3b82f6"/><rect class="lb2" x="133" y="17" width="17" height="8" rx="3" fill="#60a5fa"/><path d="M14 86q0-18 16-22l42-8 30-26q10-6 24-6h44q14 0 24 10l20 22 24 4q14 3 14 16v8q0 6-8 6H22q-8 0-8-4z" fill="#f8fafc"/><path d="M104 34q8-6 18-6h22v24H82z" fill="#1e293b"/><path d="M150 28h18q10 0 16 7l14 17h-48z" fill="#1e293b"/><rect x="20" y="64" width="224" height="14" fill="#1d4ed8"/><text x="134" y="75.5" font-size="11.5" font-weight="900" text-anchor="middle" font-family="Arial" fill="#fff" letter-spacing="1">POLICÍA</text><path d="M236 66l14 3v6l-14-1z" fill="#fde68a"/>${wheel(64,90,19)}${wheel(200,90,19)}</svg>`},
+ {id:'duster', w:40, h:21, word:'¡AHÍ VA {N}!', snd:'honk', col:'#111827', say:'¡Ahí va {n}!', svg:`<svg viewBox="0 0 260 130"><path d="M60 20h120" stroke="#9ca3af" stroke-width="5" stroke-linecap="round"/><path d="M14 98V70q0-12 12-14l34-4 20-26q6-6 16-6h86q12 0 20 8l24 24 20 4q12 3 12 15v20q0 6-6 6H20q-6 0-6-4z" fill="#141922"/><path d="M60 54l20-26q6-6 16-6h86q12 0 20 8l22 22" stroke="#4b5563" stroke-width="3" fill="none"/><path d="M84 32q4-6 12-6h34v26H70z" fill="#334155"/><path d="M136 26h36q8 0 14 6l18 20h-68z" fill="#334155"/><path d="M90 30h36v6H86z" fill="#64748b" opacity=".5"/><path d="M14 88h254" stroke="#6b7280" stroke-width="3"/><path d="M228 92h34v8h-34z" fill="#cbd5e1"/><path d="M234 66l18 2v8l-18-2z" fill="#fde68a"/><path d="M18 64h10v8H18z" fill="#ef4444"/>${wheel(64,104,22,'#d1d5db')}${wheel(206,104,22,'#d1d5db')}</svg>`}];
+const carSVG = c => VEH[0].svg;
 const STAR_SVG = `<svg viewBox="0 0 100 100"><path d="M50 6l12.6 26.5 29 3.6-21.3 20 5.5 28.8L50 70.8 24.2 84.9l5.5-28.8-21.3-20 29-3.6z" fill="#ffd23f" stroke="#e0a800" stroke-width="3" stroke-linejoin="round"/><circle cx="40" cy="44" r="5" fill="#222"/><circle cx="60" cy="44" r="5" fill="#222"/><path d="M40 56q10 9 20 0" fill="none" stroke="#222" stroke-width="3.5" stroke-linecap="round"/></svg>`;
 const ICONS = {
 bubbles:`<svg viewBox="0 0 100 100"><circle cx="40" cy="55" r="26" fill="rgba(255,255,255,.25)" stroke="#fff" stroke-width="4"/><circle cx="70" cy="30" r="15" fill="rgba(255,255,255,.25)" stroke="#fff" stroke-width="4"/><circle cx="74" cy="72" r="10" fill="rgba(255,255,255,.25)" stroke="#fff" stroke-width="4"/><circle cx="31" cy="45" r="6" fill="#fff"/></svg>`,
@@ -243,7 +262,7 @@ function openDB(){ return new Promise(res => { try{ const r = indexedDB.open('mi
 const mem = {kv:{}, rec:{}, img:{}};
 function dbGet(st, k){ return new Promise(res => { if (!db) return res(mem[st][k]); try{ const q = db.transaction(st).objectStore(st).get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(undefined); }catch(e){ res(undefined); } }); }
 function dbSet(st, k, v){ mem[st][k] = v; return new Promise(res => { if (!db) return res(); try{ const t = db.transaction(st,'readwrite'); v === undefined ? t.objectStore(st).delete(k) : t.objectStore(st).put(v, k); t.oncomplete = res; t.onerror = res; }catch(e){ res(); } }); }
-const DEF = {vol:85, voice:true, vib:true, calm:false, chars:true, time:0, games:['bubbles','farm','cars','music']};
+const DEF = {vol:85, voice:true, vib:true, calm:false, chars:true, praise:true, name:'Lucas', time:0, games:['bubbles','farm','cars','music']};
 let S = Object.assign({}, DEF);
 const REC = {}, IMG = {}; // grabaciones (Blob) e imágenes (dataURL) por animal
 let CHARS = [], MIVOZ_PIN = null;
@@ -272,7 +291,10 @@ function env(g, t, a, peak, d){ g.gain.setValueAtTime(0.0001, t); g.gain.exponen
 function osc(type, f, t, dur, peak, f2){ const c = ac(), o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur); env(g, t, .008, peak, dur); o.connect(g).connect(MASTER); o.start(t); o.stop(t + dur + .05); }
 function noise(t, dur, peak, hp){ const c = ac(), b = c.createBuffer(1, c.sampleRate * dur, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random()*2-1; const s = c.createBufferSource(); s.buffer = b; const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp || 800; const g = c.createGain(); env(g, t, .004, peak, dur); s.connect(f).connect(g).connect(MASTER); s.start(t); }
 const SFX = {
-  pop(){ const t = ac().currentTime; noise(t, .09, .5, 1200); osc('sine', 900, t, .16, .55, 140); },
+  pop(){ const t = ac().currentTime; noise(t, .16, .75, 600); osc('sine', 1200, t, .22, .7, 110); osc('sine', 170, t, .3, .65, 45); [1568, 2093, 2637].forEach((f, i) => osc('triangle', f, t + .08 + i*.05, .22, .1)); },
+  rev(){ const c = ac(), t = c.currentTime, o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(70, t); o.frequency.exponentialRampToValueAtTime(420, t + .55); o.frequency.exponentialRampToValueAtTime(160, t + .9); f.type = 'lowpass'; f.frequency.value = 900; env(g, t, .03, .35, .9); o.connect(f).connect(g).connect(MASTER); o.start(t); o.stop(t + 1); noise(t, .5, .12, 300); },
+  siren(){ const t = ac().currentTime; for (let i = 0; i < 4; i++) osc('triangle', i % 2 ? 660 : 880, t + i*.32, .3, .22); },
+  wee(){ const t = ac().currentTime; for (let i = 0; i < 2; i++){ osc('sine', 650, t + i*.7, .35, .25, 1300); osc('sine', 1300, t + i*.7 + .35, .35, .25, 650); } },
   sparkle(){ const t = ac().currentTime; [1318, 1760, 2093].forEach((f, i) => osc('triangle', f, t + i*.05, .25, .12)); },
   boing(){ const t = ac().currentTime; osc('sine', 220, t, .35, .45, 660); },
   honk(){ const t = ac().currentTime; [0, .22].forEach(d => { osc('square', 392, t + d, .16, .14); osc('square', 494, t + d, .16, .12); }); },
@@ -349,7 +371,7 @@ $('home').addEventListener('pointerdown', e => { if (e.target === $('home') || e
 
 /* ===================== 1. POMPAS ===================== */
 let bubs = [];
-function surpriseList(){ const l = ANIMALS.map(a => ({art:animalArt(a), a})); l.push({art:carSVG('#ef4444'), car:true}, {art:carSVG('#3b82f6'), car:true}); if (S.chars) CHARS.forEach(c => l.push({art:`<img src="${c}" alt="">`, ch:true, w:3})); return l; }
+function surpriseList(){ const l = ANIMALS.map(a => ({art:animalArt(a), a})); VEH.forEach(v => l.push({art:v.svg, car:true})); if (S.chars) CHARS.forEach(c => l.push({art:`<img src="${c}" alt="">`, ch:true, w:3})); return l; }
 function pickSurprise(){ const l = surpriseList(); const w = l.flatMap(x => Array(x.w || 1).fill(x)); return w[Math.floor(Math.random()*w.length)]; }
 function newBubble(first){
   const r = rect(), d = (S.calm ? 140 : 110) + Math.random() * 130;
@@ -379,16 +401,21 @@ function popBubble(b){
   b.dead = true; const cx = b.x + Math.sin(b.ph)*18, cy = b.y; SFX.pop(); vib(40);
   // aplastar exagerado: se estira, se aplasta y revienta
   b.el.animate([{transform:b.el.style.transform}, {transform:`translate(${cx - b.d/2}px,${cy - b.d/2}px) scale(1.55,.55)`, offset:.45}, {transform:`translate(${cx - b.d/2}px,${cy - b.d/2}px) scale(1.9,1.9)`, opacity:0}], {duration:260, easing:'ease-out'}).onfinish = () => b.el.remove();
-  ring(cx, cy, b.d/2, 'rgba(180,230,255,.9)'); burst(cx, cy, 18, {color:'rgba(190,235,255,.95)', size:16, dist:b.d*1.1, fall:60}); burst(cx, cy, 10, {stars:true, dist:b.d});
-  word(cx, cy - b.d*.2, ['¡PLOP!','¡POP!','¡PAF!','¡BUM!'][Math.floor(Math.random()*4)]);
+  const fl = document.createElement('div'); fl.className = 'flash'; Object.assign(fl.style, {left:(cx - b.d) + 'px', top:(cy - b.d) + 'px', width:b.d*2 + 'px', height:b.d*2 + 'px'}); FX.appendChild(fl);
+  fl.animate([{transform:'scale(.3)', opacity:1}, {transform:'scale(1.3)', opacity:0}], {duration:380, easing:'ease-out'}).onfinish = () => fl.remove();
+  ring(cx, cy, b.d/2, 'rgba(180,230,255,.95)'); setTimeout(() => ring(cx, cy, b.d*.7, 'rgba(255,255,255,.8)'), 90); setTimeout(() => ring(cx, cy, b.d*.9, 'rgba(244,114,182,.7)'), 180);
+  burst(cx, cy, 34, {color:'rgba(190,235,255,.95)', size:20, dist:b.d*1.7, fall:90}); burst(cx, cy, 22, {stars:true, dist:b.d*1.5, size:18});
+  if (!S.calm) $('screen').animate([{transform:'translate(0,0)'}, {transform:'translate(-6px,4px)'}, {transform:'translate(5px,-4px)'}, {transform:'translate(-3px,2px)'}, {transform:'translate(0,0)'}], {duration:220});
+  word(cx, cy - b.d*.2, ['¡PLOP!','¡POP!','¡PAF!','¡BUM!','¡PUM!'][Math.floor(Math.random()*5)]);
   if (b.sur) surprise(b.s, cx, cy);
+  hit(b.sur ? 1800 : 300);
 }
 function surprise(s, x, y){
   const el = document.createElement('div'); el.className = 'surprise'; el.innerHTML = s.art; FX.appendChild(el);
   const r = rect(), w = r.height*.3; x = Math.max(w/2, Math.min(r.width - w/2, x)); y = Math.max(w/2 + 70, Math.min(r.height - w/2, y));
   el.style.left = (x - w/2) + 'px'; el.style.top = (y - w/2) + 'px';
   el.animate([{transform:'scale(.2) rotate(-20deg)', opacity:0}, {transform:'scale(1.35) rotate(8deg)', opacity:1, offset:.25}, {transform:'scale(1) rotate(0)', offset:.45}, {transform:'translateY(-14%) scale(1.08)', offset:.7}, {transform:'translateY(-60%) scale(.6)', opacity:0}], {duration:S.calm ? 2600 : 2000, easing:'ease-out'}).onfinish = () => el.remove();
-  setTimeout(() => { if (s.a) playAnimal(s.a); else if (s.car) SFX.honk(); else SFX.yay(); }, 180);
+  setTimeout(() => { if (s.a) playAnimal(s.a); else if (s.car) SFX.rev(); else SFX.yay(); }, 180);
 }
 
 /* ===================== 2. GRANJA ===================== */
@@ -406,36 +433,42 @@ function hitAnimal(a, b){
   if (bigEl) bigEl.remove();
   const el = document.createElement('div'); el.className = 'big'; el.innerHTML = animalArt(a) + `<div class="lbl">${a.n.split(' ')[1].toUpperCase()}</div>`; $('screen').appendChild(el); bigEl = el;
   el.animate([{transform:'scale(.2) rotate(-15deg)', opacity:0}, {transform:'scale(1.15) rotate(5deg)', opacity:1, offset:.25}, {transform:'scale(.95,1.05)', offset:.4}, {transform:'scale(1.05,.95)', offset:.55}, {transform:'scale(1)', offset:.7}, {transform:'scale(.8)', opacity:0}], {duration:S.calm ? 2600 : 2000, easing:'ease-out'}).onfinish = () => { el.remove(); if (bigEl === el) bigEl = null; };
-  playAnimal(a);
+  playAnimal(a); hit(1900);
 }
 $('farm').addEventListener('pointerdown', e => { if (e.target === $('farm') || e.target.id === 'farmGrid') tapAnywhere(e); });
 
 /* ===================== 3. COCHES ===================== */
 let cars = [];
+const LANES = [80, 91]; // % donde apoyan las ruedas
+function setVeh(c, v){ c.v = v; c.el.innerHTML = v.svg; c.el.style.width = v.w + 'vh'; c.el.style.height = v.h + 'vh'; c.el.style.bottom = (100 - LANES[c.lane]) + '%'; }
+function nextVeh(c){ const used = cars.filter(x => x !== c).map(x => x.v && x.v.id); const opts = VEH.filter(v => !used.includes(v.id) && v !== c.v); return opts[Math.floor(Math.random()*opts.length)] || VEH[0]; }
 function startCars(){
-  cars = []; const r = rect(); const cols = ['#ef4444','#3b82f6','#f59e0b','#22c55e'];
+  cars = []; const r = rect();
   const n = S.calm ? 1 : 2;
-  for (let i = 0; i < n; i++){ const el = document.createElement('div'); el.className = 'car'; el.innerHTML = carSVG(cols[i % cols.length]); $('cars').appendChild(el);
-    const c = {el, x: i === 0 ? r.width*.08 : -r.width*.5, v:(S.calm ? 90 : 150) + i*30, base:(S.calm ? 90 : 150) + i*30, boost:0, drag:null, lane:i};
-    el.style.top = (i === 0 ? 58 : 66) + '%'; if (i) el.style.zIndex = 2;
+  for (let i = 0; i < n; i++){ const el = document.createElement('div'); el.className = 'car'; $('cars').appendChild(el);
+    const c = {el, lane:i, x: i === 0 ? r.width*.08 : -r.width*.5, base:(S.calm ? 90 : 150) + i*35, boost:0, drag:null};
+    setVeh(c, i === 0 ? VEH[0] : VEH[3]); if (i) el.style.zIndex = 2;
     el.addEventListener('pointerdown', e => carDown(e, c)); cars.push(c); }
   let last = performance.now();
-  const step = now => { const dt = Math.min(.05, (now - last)/1000); last = now; const r = rect(), w = r.height*.34;
-    cars.forEach(c => { if (!c.drag){ c.boost *= Math.pow(.25, dt); c.x += (c.base + c.boost)*dt; if (c.x > r.width + 10) c.x = -w - Math.random()*r.width*.4; }
+  const step = now => { const dt = Math.min(.05, (now - last)/1000); last = now; const r = rect();
+    cars.forEach(c => { const w = c.el.offsetWidth;
+      if (!c.drag){ c.boost *= Math.pow(.25, dt); c.x += (c.base + c.boost)*dt; if (c.x > r.width + 10){ c.x = -w - Math.random()*r.width*.4; setVeh(c, nextVeh(c)); } }
       c.el.style.transform = `translateX(${c.x}px)`;
-      if (c.boost > 60 && Math.random() < .5) puff(c, w); });
+      if (c.boost > 60 && Math.random() < .5) puff(c); });
     tickers.c = requestAnimationFrame(step); };
   tickers.c = requestAnimationFrame(step);
 }
-function puff(c, w){ const r = rect(), cb = c.el.getBoundingClientRect(); burst(cb.left - r.left + 6, cb.top - r.top + cb.height*.7, 1, {color:'rgba(220,220,220,.8)', size:22, dist:30, fall:-10}); }
+function puff(c){ const r = rect(), cb = c.el.getBoundingClientRect(); burst(cb.left - r.left + 6, cb.top - r.top + cb.height*.75, 1, {color:'rgba(220,220,220,.8)', size:24, dist:30, fall:-10}); }
 function carDown(e, c){
-  e.stopPropagation(); e.preventDefault(); SFX.honk(); vib(60); c.el.classList.remove('hop'); void c.el.offsetWidth; c.el.classList.add('hop');
-  const r = rect(), cb = c.el.getBoundingClientRect(); word(cb.left - r.left + cb.width/2, cb.top - r.top, '¡PI PI!', '#ef4444'); burst(cb.left - r.left + cb.width/2, cb.top - r.top + cb.height/2, 12, {stars:true, dist:140});
+  e.stopPropagation(); e.preventDefault(); const v = c.v; vib(60); c.el.classList.remove('hop'); void c.el.offsetWidth; c.el.classList.add('hop');
+  SFX[v.snd](); const nm = S.name || 'Lucas';
+  const r = rect(), cb = c.el.getBoundingClientRect(); word(cb.left - r.left + cb.width/2, cb.top - r.top, v.word.replace('{N}', nm.toUpperCase()), v.col === '#111827' ? '#f59e0b' : v.col); burst(cb.left - r.left + cb.width/2, cb.top - r.top + cb.height/2, 16, {stars:true, dist:160});
+  if (v.say) setTimeout(() => sayQ(v.say.replace('{n}', nm)), 500); else hit(1200);
   c.boost = 520; c.drag = {id:e.pointerId, sx:e.clientX, x0:c.x, lx:e.clientX, lt:performance.now(), moved:false};
   try{ c.el.setPointerCapture(e.pointerId); }catch(_){}
   const move = ev => { if (!c.drag || ev.pointerId !== c.drag.id) return; const dx = ev.clientX - c.drag.sx; if (Math.abs(dx) > 8 && !c.drag.moved){ c.drag.moved = true; c.el.classList.add('drag'); engineOn(); }
     if (c.drag.moved){ const now = performance.now(); const sp = Math.abs(ev.clientX - c.drag.lx) / Math.max(1, now - c.drag.lt) * 1000; c.drag.lx = ev.clientX; c.drag.lt = now; engineSpeed(sp / 10); c.x = c.drag.x0 + dx; } };
-  const up = ev => { if (!c.drag || ev.pointerId !== c.drag.id) return; if (c.drag.moved){ c.boost = 300; SFX.yay(); } c.drag = null; c.el.classList.remove('drag'); engineOff();
+  const up = ev => { if (!c.drag || ev.pointerId !== c.drag.id) return; if (c.drag.moved){ c.boost = 300; SFX.yay(); hit(400); } c.drag = null; c.el.classList.remove('drag'); engineOff();
     c.el.removeEventListener('pointermove', move); c.el.removeEventListener('pointerup', up); c.el.removeEventListener('pointercancel', up); };
   c.el.addEventListener('pointermove', move); c.el.addEventListener('pointerup', up); c.el.addEventListener('pointercancel', up);
 }
@@ -461,11 +494,45 @@ function hitKey(b, i){
   b.classList.add('lit'); setTimeout(() => b.classList.remove('lit'), 180);
   const r = rect(), bb = b.getBoundingClientRect(); const n = document.createElement('div'); n.className = 'fx note'; n.textContent = ['♪','♫','♩','♬'][Math.floor(Math.random()*4)];
   n.style.left = (bb.left - r.left + bb.width/2) + 'px'; n.style.top = (bb.top - r.top) + 'px'; n.style.color = KCOL[i]; FX.appendChild(n);
-  n.animate([{transform:'translate(-50%,0) scale(.6)', opacity:1}, {transform:`translate(calc(-50% + ${(Math.random()-.5)*120}px),-${180 + Math.random()*120}px) scale(1.5) rotate(${(Math.random()-.5)*60}deg)`, opacity:0}], {duration:1200, easing:'ease-out'}).onfinish = () => n.remove();
+  const up = (bb.top - r.top) - 30;
+  n.animate([{transform:'translate(-50%,0) scale(.7)', opacity:1}, {transform:`translate(calc(-50% + ${(Math.random()-.5)*160}px),-${up*.6}px) scale(1.6) rotate(${(Math.random()-.5)*40}deg)`, opacity:1, offset:.6}, {transform:`translate(calc(-50% + ${(Math.random()-.5)*260}px),-${up}px) scale(2.1) rotate(${(Math.random()-.5)*70}deg)`, opacity:0}], {duration:1900, easing:'cubic-bezier(.2,.7,.4,1)'}).onfinish = () => n.remove();
+  burst(bb.left - r.left + bb.width/2, bb.top - r.top + 10, 6, {stars:true, dist:90, fall:-40, color:KCOL[i]});
   pos++; showSong();
-  if (pos >= s.m.length){ pos = 0; setTimeout(() => { SFX.yay(); say('¡Bravo!'); const r = rect(); for (let k = 0; k < 4; k++) setTimeout(() => burst(r.width*(.2 + Math.random()*.6), r.height*(.2 + Math.random()*.3), 24, {stars:true, dist:220, size:16}), k*180); song = (song + 1) % SONGS.length; showSong(); }, 500); }
+  if (pos >= s.m.length){ pos = 0; setTimeout(() => { SFX.yay(); praise(); const r = rect(); for (let k = 0; k < 4; k++) setTimeout(() => burst(r.width*(.2 + Math.random()*.6), r.height*(.2 + Math.random()*.3), 24, {stars:true, dist:220, size:16}), k*180); song = (song + 1) % SONGS.length; showSong(); }, 500); }
 }
 $('music').addEventListener('pointerdown', e => { if (!e.target.closest('.key')) tapAnywhere(e); });
+
+/* ===================== Refuerzo positivo ===================== */
+const PRAISE = ['¡Muy bien, {n}!','¡Eres un campeón, {n}!','¡Así se hace, {n}!','¡Bravo, {n}!','¡Genial, {n}!','¡Qué bien lo haces, {n}!','¡Eso es, {n}!'];
+let praiseCnt = 0, praiseNext = 3, lastPraise = 0, lastPraiseTxt = '';
+function hit(delay){ if (!S.praise) return; praiseCnt++; if (praiseCnt >= praiseNext && Date.now() - lastPraise > 7000){ praiseCnt = 0; praiseNext = 3 + Math.floor(Math.random()*4); setTimeout(praise, delay || 0); } }
+function praise(){
+  if (!S.praise) return; lastPraise = Date.now();
+  const recs = [0,1,2,3,4,5].filter(i => REC['praise' + i]); let t, audio = null;
+  if (recs.length){ let i; do { i = recs[Math.floor(Math.random()*recs.length)]; } while (recs.length > 1 && 'r' + i === lastPraiseTxt); lastPraiseTxt = 'r' + i;
+    t = praiseText(i); audio = REC['praise' + i]; }
+  else { do { t = PRAISE[Math.floor(Math.random()*PRAISE.length)]; } while (t === lastPraiseTxt); lastPraiseTxt = t; t = t.replace('{n}', S.name || 'Lucas'); }
+  const el = document.createElement('div'); el.className = 'praise'; el.textContent = t; $('screen').appendChild(el);
+  el.animate([{transform:'translateX(-50%) scale(.3) rotate(-8deg)', opacity:0}, {transform:'translateX(-50%) scale(1.15) rotate(3deg)', opacity:1, offset:.18}, {transform:'translateX(-50%) scale(1) rotate(0)', offset:.3}, {transform:'translateX(-50%) scale(1.04)', offset:.75, opacity:1}, {transform:'translateX(-50%) translateY(-30px) scale(.9)', opacity:0}], {duration:2600, easing:'ease-out'}).onfinish = () => el.remove();
+  const r = rect(); burst(r.width/2 - 200, r.height*.26, 14, {stars:true, dist:160}); burst(r.width/2 + 200, r.height*.26, 14, {stars:true, dist:160});
+  SFX.yay();
+  if (audio){ try{ const au = new Audio(URL.createObjectURL(audio)); au.volume = Math.min(1, S.vol / 100); setTimeout(() => au.play(), 250); }catch(e){} } else sayQ(t);
+}
+function praiseText(i){ const d = PRAISE[i].replace('{n}', S.name || 'Lucas'); return (S.praiseTxt && S.praiseTxt[i]) || d; }
+function renderPraiseRows(){
+  const box = $('praiseRows'); box.innerHTML = '';
+  for (let i = 0; i < 6; i++){ const key = 'praise' + i; const row = document.createElement('div'); row.className = 'arow';
+    row.innerHTML = `<div class="ic" style="background:#334155;font-size:26px">⭐</div>
+      <div><input value="" maxlength="40" style="width:100%;background:#1f2747;color:#e5e7eb;border:1px solid #33406e;border-radius:8px;padding:7px 9px;font-size:15px;font-weight:700"><div class="st">${REC[key] ? '🎤 Con vuestra grabación' : 'Sin grabar'}</div></div>
+      <div class="acts"><button class="btn" data-k="rec">🎤 Grabar</button>${REC[key] ? '<button class="btn" data-k="play">▶ Escuchar</button><button class="btn" data-k="del">✕</button>' : ''}</div>`;
+    const inp = row.querySelector('input'); inp.value = praiseText(i);
+    inp.onchange = () => { S.praiseTxt = S.praiseTxt || []; S.praiseTxt[i] = inp.value.trim(); saveS(); };
+    row.querySelector('[data-k=rec]').onclick = ev => toggleRec(key, ev.currentTarget, () => { renderPraiseRows(); try{ new Audio(URL.createObjectURL(REC[key])).play(); }catch(e){} });
+    const pl = row.querySelector('[data-k=play]'); if (pl) pl.onclick = () => { try{ const au = new Audio(URL.createObjectURL(REC[key])); au.volume = Math.min(1, S.vol / 100); au.play(); }catch(e){} };
+    const dl = row.querySelector('[data-k=del]'); if (dl) dl.onclick = async () => { delete REC[key]; await dbSet('rec', key, undefined); renderPraiseRows(); };
+    box.appendChild(row); }
+}
+function sayQ(txt){ if (!S.voice) return; try{ const u = new SpeechSynthesisUtterance(txt); u.lang = 'es-ES'; if (VOICE) u.voice = VOICE; u.rate = 1; u.pitch = 1.2; u.volume = Math.min(1, S.vol / 100); speechSynthesis.speak(u); }catch(e){} }
 
 /* ===================== Tiempo de juego ===================== */
 let playMs = 0, lastTick = Date.now();
@@ -488,14 +555,14 @@ $('pinCancel').onclick = () => $('mPin').classList.remove('open');
 })();
 function openPanel(){
   if (view === 'sleep'){ playMs = 0; go('home'); }
-  $('stVol').value = S.vol; $('stVolV').textContent = S.vol + ' %'; $('stVoice').checked = S.voice; $('stVib').checked = S.vib; $('stCalm').checked = S.calm; $('stChars').checked = S.chars; $('stTime').value = String(S.time);
+  $('stVol').value = S.vol; $('stVolV').textContent = S.vol + ' %'; $('stVoice').checked = S.voice; $('stVib').checked = S.vib; $('stCalm').checked = S.calm; $('stChars').checked = S.chars; $('stTime').value = String(S.time); $('stName').value = S.name || 'Lucas'; $('stPraise').checked = S.praise !== false;
   document.querySelectorAll('.stGame').forEach(c => c.checked = S.games.includes(c.value));
-  renderAnimalRows(); $('mSet').classList.add('open');
+  renderAnimalRows(); renderPraiseRows(); $('mSet').classList.add('open');
 }
 $('stVol').oninput = () => $('stVolV').textContent = $('stVol').value + ' %';
 $('setClose').onclick = async () => {
   stopRec();
-  Object.assign(S, {vol:+$('stVol').value, voice:$('stVoice').checked, vib:$('stVib').checked, calm:$('stCalm').checked, chars:$('stChars').checked, time:+$('stTime').value,
+  Object.assign(S, {vol:+$('stVol').value, voice:$('stVoice').checked, vib:$('stVib').checked, calm:$('stCalm').checked, chars:$('stChars').checked, time:+$('stTime').value, name:($('stName').value.trim() || 'Lucas'), praise:$('stPraise').checked,
     games:[...document.querySelectorAll('.stGame')].filter(c => c.checked).map(c => c.value)});
   if (!S.games.length) S.games = ['bubbles'];
   playMs = 0; document.body.classList.toggle('calm', S.calm); await saveS(); $('mSet').classList.remove('open'); renderHome(); go(view === 'sleep' ? 'home' : view);
@@ -507,7 +574,7 @@ function renderAnimalRows(){
     row.innerHTML = `<div class="ic" style="background:${a.c}">${animalArt(a)}</div>
       <div><div class="nm">${a.n.split(' ')[1].toUpperCase()}</div><div class="st">${REC[a.id] ? '🎤 Con vuestra grabación' : '🔈 Voz de la tablet: «' + a.s + '»'}${IMG[a.id] ? ' · 📷 Imagen propia' : ''}</div></div>
       <div class="acts"><button class="btn" data-k="rec">🎤 Grabar</button><button class="btn" data-k="play">▶ Escuchar</button>${REC[a.id] ? '<button class="btn" data-k="delrec">✕ Grabación</button>' : ''}<button class="btn" data-k="img">📷 Imagen</button>${IMG[a.id] ? '<button class="btn" data-k="delimg">✕ Imagen</button>' : ''}</div>`;
-    row.querySelector('[data-k=rec]').onclick = ev => toggleRec(a, ev.currentTarget);
+    row.querySelector('[data-k=rec]').onclick = ev => toggleRec(a.id, ev.currentTarget, () => { renderAnimalRows(); playAnimal(a); });
     row.querySelector('[data-k=play]').onclick = () => playAnimal(a);
     const dr = row.querySelector('[data-k=delrec]'); if (dr) dr.onclick = async () => { delete REC[a.id]; await dbSet('rec', a.id, undefined); renderAnimalRows(); };
     row.querySelector('[data-k=img]').onclick = () => { imgFor = a; $('imgFile').value = ''; $('imgFile').click(); };
@@ -516,14 +583,14 @@ function renderAnimalRows(){
 }
 /* Grabación de voz */
 let recorder = null, recFor = null, recBtn = null, recTimer = null;
-async function toggleRec(a, btn){
-  if (recorder){ const same = recFor === a; stopRec(); if (same) return; }
+async function toggleRec(key, btn, done){
+  if (recorder){ const same = recFor === key; stopRec(); if (same) return; }
   try{
     const stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true}});
-    const chunks = []; recorder = new MediaRecorder(stream); recFor = a; recBtn = btn; btn.classList.add('rec'); btn.textContent = '⏹ Parar';
+    const chunks = []; recorder = new MediaRecorder(stream); recFor = key; recBtn = btn; btn.classList.add('rec'); btn.textContent = '⏹ Parar';
     recorder.ondataavailable = e => e.data.size && chunks.push(e.data);
     recorder.onstop = async () => { stream.getTracks().forEach(t => t.stop()); const blob = new Blob(chunks, {type: recorder ? recorder.mimeType : 'audio/webm'});
-      if (blob.size > 800){ REC[a.id] = blob; await dbSet('rec', a.id, blob); } recorder = null; recFor = null; renderAnimalRows(); playAnimal(a); };
+      if (blob.size > 800){ REC[key] = blob; await dbSet('rec', key, blob); } recorder = null; recFor = null; done && done(); };
     recorder.start(); recTimer = setTimeout(stopRec, 6000);
   }catch(e){ alert('No se pudo usar el micrófono. Revisa el permiso de micrófono de Chrome para esta página.'); recorder = null; }
 }
@@ -567,6 +634,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
   db = await openDB();
   S = Object.assign({}, DEF, await dbGet('kv','settings') || {});
   for (const a of ANIMALS){ const r = await dbGet('rec', a.id); if (r) REC[a.id] = r; const i = await dbGet('img', a.id); if (i) IMG[a.id] = i; }
+  for (let i = 0; i < 6; i++){ const r = await dbGet('rec', 'praise' + i); if (r) REC['praise' + i] = r; }
   await readMiVoz();
   document.body.classList.toggle('calm', S.calm);
   if (await dbGet('kv','locked')){ locked = true; document.body.classList.add('locked'); fsLost = true; }
