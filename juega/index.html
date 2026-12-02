@@ -151,7 +151,7 @@ body.locked #credit{display:none}
   <div class="view" id="bubbles"></div>
   <div class="view" id="farm"><div id="farmGrid"></div></div>
   <div class="view" id="cars"><div class="sun"></div><div class="cloud" style="left:12%;top:14%"></div><div class="cloud" style="left:48%;top:24%;transform:scale(.7)"></div><div class="lane"></div></div>
-  <div class="view" id="music"><div id="songName"></div><div id="songBar"><div></div></div><div id="keys"></div></div>
+  <div class="view" id="music"><div style="display:flex;align-items:center;gap:14px"><div id="songName"></div><button class="rb" id="songNext" style="width:50px;height:50px;background:#f59e0b" aria-label="Otra canción"><svg viewBox="0 0 24 24" fill="#fff"><path d="M5 5l9 7-9 7zM15 5h3v14h-3z"/></svg></button></div><div id="songBar"><div></div></div><div id="keys"></div></div>
   <div class="view" id="sleep"><div class="moon"></div><p>¡A descansar!</p></div>
   <div id="fxLayer" style="position:absolute;inset:0;pointer-events:none;z-index:14;overflow:hidden"></div>
 
@@ -211,7 +211,7 @@ body.locked #credit{display:none}
 
 <script>
 'use strict';
-const APP_VERSION = 'v1.2.0';
+const APP_VERSION = 'v1.3.0';
 const $ = id => document.getElementById(id);
 document.querySelectorAll('.ver').forEach(e => e.textContent = APP_VERSION);
 
@@ -440,7 +440,7 @@ $('farm').addEventListener('pointerdown', e => { if (e.target === $('farm') || e
 /* ===================== 3. COCHES ===================== */
 let cars = [];
 const LANES = [80, 91]; // % donde apoyan las ruedas
-function setVeh(c, v){ c.v = v; c.el.innerHTML = v.svg; c.el.style.width = v.w + 'vh'; c.el.style.height = v.h + 'vh'; c.el.style.bottom = (100 - LANES[c.lane]) + '%'; }
+function setVeh(c, v){ c.v = v; c.said = false; c.el.innerHTML = v.svg; c.el.style.width = v.w + 'vh'; c.el.style.height = v.h + 'vh'; c.el.style.bottom = (100 - LANES[c.lane]) + '%'; }
 function nextVeh(c){ const used = cars.filter(x => x !== c).map(x => x.v && x.v.id); const opts = VEH.filter(v => !used.includes(v.id) && v !== c.v); return opts[Math.floor(Math.random()*opts.length)] || VEH[0]; }
 function startCars(){
   cars = []; const r = rect();
@@ -462,13 +462,13 @@ function puff(c){ const r = rect(), cb = c.el.getBoundingClientRect(); burst(cb.
 function carDown(e, c){
   e.stopPropagation(); e.preventDefault(); const v = c.v; vib(60); c.el.classList.remove('hop'); void c.el.offsetWidth; c.el.classList.add('hop');
   SFX[v.snd](); const nm = S.name || 'Lucas';
-  const r = rect(), cb = c.el.getBoundingClientRect(); word(cb.left - r.left + cb.width/2, cb.top - r.top, v.word.replace('{N}', nm.toUpperCase()), v.col === '#111827' ? '#f59e0b' : v.col); burst(cb.left - r.left + cb.width/2, cb.top - r.top + cb.height/2, 16, {stars:true, dist:160});
-  if (v.say) setTimeout(() => sayQ(v.say.replace('{n}', nm)), 500); else hit(1200);
+  const r = rect(), cb = c.el.getBoundingClientRect(); if (!(v.say && c.said)) word(cb.left - r.left + cb.width/2, cb.top - r.top, v.word.replace('{N}', nm.toUpperCase()), v.col === '#111827' ? '#f59e0b' : v.col); burst(cb.left - r.left + cb.width/2, cb.top - r.top + cb.height/2, 16, {stars:true, dist:160});
+  if (v.say && !c.said){ c.said = true; setTimeout(() => say(v.say.replace('{n}', nm)), 450); }
   c.boost = 520; c.drag = {id:e.pointerId, sx:e.clientX, x0:c.x, lx:e.clientX, lt:performance.now(), moved:false};
   try{ c.el.setPointerCapture(e.pointerId); }catch(_){}
   const move = ev => { if (!c.drag || ev.pointerId !== c.drag.id) return; const dx = ev.clientX - c.drag.sx; if (Math.abs(dx) > 8 && !c.drag.moved){ c.drag.moved = true; c.el.classList.add('drag'); engineOn(); }
     if (c.drag.moved){ const now = performance.now(); const sp = Math.abs(ev.clientX - c.drag.lx) / Math.max(1, now - c.drag.lt) * 1000; c.drag.lx = ev.clientX; c.drag.lt = now; engineSpeed(sp / 10); c.x = c.drag.x0 + dx; } };
-  const up = ev => { if (!c.drag || ev.pointerId !== c.drag.id) return; if (c.drag.moved){ c.boost = 300; SFX.yay(); hit(400); } c.drag = null; c.el.classList.remove('drag'); engineOff();
+  const up = ev => { if (!c.drag || ev.pointerId !== c.drag.id) return; if (c.drag.moved){ c.boost = 300; SFX.yay(); } c.drag = null; c.el.classList.remove('drag'); engineOff();
     c.el.removeEventListener('pointermove', move); c.el.removeEventListener('pointerup', up); c.el.removeEventListener('pointercancel', up); };
   c.el.addEventListener('pointermove', move); c.el.addEventListener('pointerup', up); c.el.addEventListener('pointercancel', up);
 }
@@ -480,7 +480,20 @@ const SONGS = [
  {n:'Estrellita, ¿dónde estás?', m:[60,60,67,67,69,69,67, 65,65,64,64,62,62,60, 67,67,65,65,64,64,62, 67,67,65,65,64,64,62, 60,60,67,67,69,69,67, 65,65,64,64,62,62,60]},
  {n:'En la granja de mi tío', m:[67,67,67,62,64,64,62, 71,71,69,69,67, 62,67,67,67,62,64,64,62, 71,71,69,69,67]},
  {n:'Martinillo', m:[60,62,64,60, 60,62,64,60, 64,65,67, 64,65,67, 67,69,67,65,64,60, 67,69,67,65,64,60, 60,55,60, 60,55,60]},
- {n:'Cumpleaños feliz', m:[67,67,69,67,72,71, 67,67,69,67,74,72, 67,67,79,76,72,71,69, 77,77,76,72,74,72]}];
+ {n:'María tenía un corderito', m:[64,62,60,62,64,64,64, 62,62,62, 64,67,67, 64,62,60,62,64,64,64,64,62,62,64,62,60]},
+ {n:'La araña pequeñita', m:[55,60,60,60,62,64,64, 64,62,60,62,64,60, 64,64,65,67,67, 65,64,65,67,64, 60,60,62,64,64, 62,60,62,64,60, 55,55,60,60,60,62,64,64, 64,62,60,62,64,60]},
+ {n:'Rema, rema, rema', m:[60,60,60,62,64, 64,62,64,65,67, 72,72,72,67,67,67,64,64,64,60,60,60, 67,65,64,62,60]},
+ {n:'El puente de Londres', m:[67,69,67,65,64,65,67, 62,64,65, 64,65,67, 67,69,67,65,64,65,67, 62,67,64,60]},
+ {n:'Bollitos calientes', m:[64,62,60, 64,62,60, 60,60,60,60,62,62,62,62, 64,62,60]},
+ {n:'A la luz de la luna', m:[60,60,60,62,64,62, 60,64,62,62,60, 60,60,60,62,64,62, 60,64,62,62,60, 62,62,62,62,57,57, 62,60,59,57,55, 60,60,60,62,64,62, 60,64,62,62,60]},
+ {n:'Himno de la alegría', m:[64,64,65,67,67,65,64,62,60,60,62,64,64,62,62, 64,64,65,67,67,65,64,62,60,60,62,64,62,60,60]},
+ {n:'Cumpleaños feliz', m:[67,67,69,67,72,71, 67,67,69,67,74,72, 67,67,79,76,72,71,69, 77,77,76,72,74,72]},
+ {n:'La cucaracha', m:[60,60,60,65,69, 60,60,60,65,69, 65,65,64,64,62,62,60]},
+ {n:'Navidad, Navidad', m:[64,64,64, 64,64,64, 64,67,60,62,64, 65,65,65,65, 65,64,64,64, 64,62,62,64, 62,67, 64,64,64, 64,64,64, 64,67,60,62,64, 65,65,65,65, 65,64,64,64, 67,67,65,62,60]},
+ {n:'Os deseamos feliz Navidad', m:[67,72,72,74,72,71,69,69, 69,74,74,76,74,72,71,67, 67,76,76,77,76,74,72,69, 67,67,69,74,71,72]},
+ {n:'Noche de paz', m:[67,69,67,64, 67,69,67,64, 74,74,71, 72,72,67, 69,69,72,71,69,67,69,67,64, 69,69,72,71,69,67,69,67,64, 74,74,77,74,71,72,76, 72,67,64,67,65,62,60]},
+ {n:'Canción de cuna', m:[64,64,67, 64,64,67, 64,67,72,71,69,69,67, 62,64,65,62, 62,64,65, 62,65,71,69,67,71,72]},
+ {n:'Para Elisa', m:[76,75,76,75,76,71,74,72,69, 60,64,69,71, 64,68,71,72, 64,76,75,76,75,76,71,74,72,69, 60,64,69,71, 64,72,71,69]}];
 const KCOL = ['#ef4444','#f97316','#f59e0b','#84cc16','#22c55e','#06b6d4','#3b82f6','#8b5cf6'];
 let song = 0, pos = 0;
 function startMusic(){
@@ -500,12 +513,13 @@ function hitKey(b, i){
   pos++; showSong();
   if (pos >= s.m.length){ pos = 0; setTimeout(() => { SFX.yay(); praise(); const r = rect(); for (let k = 0; k < 4; k++) setTimeout(() => burst(r.width*(.2 + Math.random()*.6), r.height*(.2 + Math.random()*.3), 24, {stars:true, dist:220, size:16}), k*180); song = (song + 1) % SONGS.length; showSong(); }, 500); }
 }
+$('songNext').addEventListener('pointerdown', e => { e.stopPropagation(); song = (song + 1) % SONGS.length; pos = 0; SFX.boing(); showSong(); });
 $('music').addEventListener('pointerdown', e => { if (!e.target.closest('.key')) tapAnywhere(e); });
 
 /* ===================== Refuerzo positivo ===================== */
 const PRAISE = ['¡Muy bien, {n}!','¡Eres un campeón, {n}!','¡Así se hace, {n}!','¡Bravo, {n}!','¡Genial, {n}!','¡Qué bien lo haces, {n}!','¡Eso es, {n}!'];
-let praiseCnt = 0, praiseNext = 3, lastPraise = 0, lastPraiseTxt = '';
-function hit(delay){ if (!S.praise) return; praiseCnt++; if (praiseCnt >= praiseNext && Date.now() - lastPraise > 7000){ praiseCnt = 0; praiseNext = 3 + Math.floor(Math.random()*4); setTimeout(praise, delay || 0); } }
+let praiseCnt = 0, praiseNext = 7, lastPraise = Date.now() - 10000, lastPraiseTxt = '';
+function hit(delay){ if (!S.praise) return; praiseCnt++; if (praiseCnt >= praiseNext && Date.now() - lastPraise > 25000){ praiseCnt = 0; praiseNext = 7 + Math.floor(Math.random()*5); setTimeout(praise, delay || 0); } }
 function praise(){
   if (!S.praise) return; lastPraise = Date.now();
   const recs = [0,1,2,3,4,5].filter(i => REC['praise' + i]); let t, audio = null;
